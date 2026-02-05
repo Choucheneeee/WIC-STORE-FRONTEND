@@ -14,6 +14,7 @@ export default function LoginPage() {
       setError("Merci de remplir tous les champs");
       return;
     }
+    
     setError("");
     console.log("Email:", email);
     console.log("Password:", password);
