@@ -1,9 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { HiOutlineMail, HiOutlineLockClosed } from "react-icons/hi";
 
 export default function LoginPage() {
+
+  const router = useRouter();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -14,11 +18,16 @@ export default function LoginPage() {
       setError("Merci de remplir tous les champs");
       return;
     }
-    
-    setError("");
-    console.log("Email:", email);
-    console.log("Password:", password);
-    alert("Login frontend OK");
+    //MOCK AUTH (frontend only)
+    const correctEmail = "admin@test.com";
+    const correctPassword = "123456";
+
+    if (email === correctEmail && password === correctPassword) {
+      setError("");
+      router.push("/accueil"); 
+  } else {
+    setError("Email ou mot de passe incorrect");
+  }
   };
 
   return (

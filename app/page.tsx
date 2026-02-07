@@ -9,7 +9,8 @@ import AccueilPage from "@/components/accueil/page";
 export default function Home() {
   return (
     <div>
-      <AccueilPage />
+      <LoginPage />
+     
     </div>
   );
 }
