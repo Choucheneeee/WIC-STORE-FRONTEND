@@ -24,7 +24,7 @@ export default function LoginPage() {
 
     if (email === correctEmail && password === correctPassword) {
       setError("");
-      router.push("/accueil"); 
+      router.push("/dashboard"); 
   } else {
     setError("Email ou mot de passe incorrect");
   }
