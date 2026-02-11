@@ -11,16 +11,15 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [prenom, setPrenom] = useState("");
   const [tel, setTel] = useState("");
-  const [adress, setAdress] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!name ||!prenom ||!tel ||!adress || !email || !password || !confirmPassword) {
+    if (!name ||!prenom ||!tel  || !email || !password || !confirmPassword) {
       setError("Veuillez remplir tous les champs");
       return;
     }
@@ -30,8 +29,25 @@ export default function RegisterPage() {
       return;
     }
 
+    try {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name, prenom, tel, email, password }),
+      });
+      if (!res.ok) {
+        setError("Une erreur est survenue. Veuillez réessayer.");
+        return;
+      }
+    } catch (err) {
+      setError("Une erreur est survenue. Veuillez réessayer.");
+      return;
+    }
+
     setError("");
-    console.log({ name ,prenom ,tel ,adress , email, password });
+    console.log({ name ,prenom ,tel , email, password });
     alert("Register frontend OK");
   };
 
@@ -90,13 +106,7 @@ export default function RegisterPage() {
 
           <div className="relative">    
             <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="adress"
-              placeholder="Adresse"
-              value={adress}
-              onChange={(e) => setAdress(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none transition"
-            />
+            
           </div>
         
           {/* Email */}

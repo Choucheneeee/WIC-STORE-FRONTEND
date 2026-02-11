@@ -18,16 +18,26 @@ export default function LoginPage() {
       setError("Merci de remplir tous les champs");
       return;
     }
-    //MOCK AUTH (frontend only)
-    const correctEmail = "admin@test.com";
-    const correctPassword = "123456";
 
-    if (email === correctEmail && password === correctPassword) {
-      setError("");
-      router.push("/dashboard"); 
-  } else {
-    setError("Email ou mot de passe incorrect");
-  }
+    //login
+    const res=fetch("/api/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, password }),
+    }).then((res) => {
+      if (!res.ok) {
+        setError("Email ou mot de passe incorrect");
+        return;
+      }
+      router.push("/dashboard");
+    }).catch(() => {
+      setError("Une erreur est survenue. Veuillez réessayer.");
+    });
+
+    // Simulate login success
+    router.push("/dashboard");
   };
 
   return (

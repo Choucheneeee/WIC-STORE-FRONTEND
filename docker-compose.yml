@@ -5,3 +5,11 @@ services:
     build: ./
     ports:
       - "3000:3000"
+    environment:
+      - BACKEND_URL=http://node_app:9876  # Use container name
+    networks:
+      - wic-store-network
+
+networks:
+  wic-store-network:
+    external: true  # ← THIS IS THE KEY CHANGE
