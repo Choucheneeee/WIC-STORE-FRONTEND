@@ -1,6 +1,9 @@
 "use client";
 
 import { FaStore, FaPlus, FaUser, FaSignOutAlt } from "react-icons/fa";
+import Link from "next/link";
+
+
 
 export default function Sidebar() {
   return (
@@ -22,7 +25,8 @@ export default function Sidebar() {
             </li>
             <li className="flex items-center px-6 py-2 hover:bg-gray-700 cursor-pointer rounded">
                 <FaPlus className="mr-3" />
-                Ajouter un Store
+                <Link href="/dashboard/ajouter-store">
+                  Ajouter un Store </Link>
             </li>
             <li className="flex items-center px-6 py-2 hover:bg-gray-700 cursor-pointer rounded">
                 <FaUser className="mr-3" />
