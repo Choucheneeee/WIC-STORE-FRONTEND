@@ -1,62 +1,53 @@
-// /app/api/register/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 
-// Use environment variable or service name in Docker
-const BACKEND_URL = process.env.BACKEND_URL || 'http://node_app:9876';
+const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:9876';
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password, name, prenom, tel } = await request.json();
-    
-    console.log("Received registration data:", { email, password, name, prenom, tel });
-    
-    console.log(`Attempting to register user at backend URL: ${BACKEND_URL}`);
-    const registerresponse = await fetch(`${BACKEND_URL}/api/auth/register`, {
+    const { name, prenom, tel, email, password } = await request.json();
+
+    // Map frontend field names to backend expectations
+    const response = await fetch(`${BACKEND_URL}/api/auth/register`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password, name, prenom, phone: tel }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        prenom,
+        phone: tel,      // backend expects "phone"
+        email,
+        password
+      }),
     });
-    
-    if (!registerresponse.ok) {
-      const errorText = await registerresponse.text();
-      console.error('Backend error:', errorText);
+
+    const data = await response.json();
+
+    if (!response.ok) {
       return NextResponse.json(
-        { success: false, error: 'Registration failed' },
-        { status: registerresponse.status }
+        { success: false, error: data.message || 'Registration failed' },
+        { status: response.status }
       );
     }
 
-    const responseData = await registerresponse.json();
-    console.log("Register API response:", responseData);
-    
-    return NextResponse.json({ 
-      success: true, 
-      message: 'Registration successful',
-      user: responseData 
-    });
-    
-  } catch (error: any) {
-    console.error('Registration error:', error);
-    
-    // Check if it's a connection error
-    if (error.code === 'ECONNREFUSED') {
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Backend service is unavailable. Please check if backend is running.' 
-        },
-        { status: 503 }
-      );
+    // Set HTTP‑only cookie if token is returned
+    const res = NextResponse.json({ success: true, ...data });
+    if (data.token) {
+      res.cookies.set({
+        name: 'token',
+        value: data.token,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 60 * 60 * 24 * 7,
+        path: '/',
+      });
     }
-    
+
+    return res;
+  } catch (error: any) {
+    console.error('Register API error:', error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: error.message || 'Registration failed' 
-      },
-      { status: 500 }
+      { success: false, error: 'Service unavailable' },
+      { status: 503 }
     );
   }
 }
