@@ -1,97 +1,89 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import axios from "axios";
+import styles from "./AjouterStoreForm.module.css";
 
-type Category = {
-  id: number;
-  nom: string;
-};
+const StoreForm: React.FC = () => {
+  const [formData, setFormData] = useState({
+    name: "",
+    address: "",
+    adminstore: "",
+    categorie: "",
+    latitude: "",
+    longitude: "",
+    phone: "",
+  });
 
-type Template = {
-  id: number;
-  nom: string;
-};
+  const [message, setMessage] = useState("");
 
-export default function AjouterStoreForm() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [templates, setTemplates] = useState<Template[]>([]);
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
 
-  const [nom, setNom] = useState("");
-  const [adresse, setAdresse] = useState("");
-  const [categoryId, setCategoryId] = useState<number | null>(null);
-  const [templateId, setTemplateId] = useState<number | null>(null);
-
-  // categories
-  useEffect(() => {
-    fetch("/api/templates/categories")
-      .then(res => res.json())
-      .then(data => setCategories(data));
-  }, []);
-
-  // templates ala haseb category
-  useEffect(() => {
-    if (!categoryId) return;
-
-    fetch(`/api/templates?category=${categoryId}`)
-      .then(res => res.json())
-      .then(data => setTemplates(data));
-  }, [categoryId]);
-
-  // submit
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const res = await fetch("/api/stores", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        nom,
-        adresse,
-        store_admin_id: 1, // JWT
-        template_id: templateId,
-      }),
-    });
+    try {
+  const response = await fetch("/api/stores", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(formData), // Fixed: convert data to JSON string
+  });
 
-    if (res.ok) {
-      alert("Store créé avec succès ✅");
-    } else {
-      alert("Erreur ❌");
-    }
+  // Check if the response status is OK (200-299)
+  if (!response.ok) {
+    // Try to parse error message from response body, otherwise use status text
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || `HTTP error ${response.status}`);
+  }
+
+  const data = await response.json(); // Parse response body as JSON
+  setMessage(data.message); // Access message from parsed data
+} catch (error: any) { 
+  // Handle both network errors and application errors
+  const errorMessage =
+    error.message || error.response?.data?.message || "Erreur serveur ❌";
+  setMessage(errorMessage);
+}
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Ajouter Store</h2>
+    <div className={styles.page}>
+      <div className={styles.card}>
+        <h2 className={styles.title}>Ajouter un Store</h2>
 
-      <input
-        placeholder="Nom du store"
-        value={nom}
-        onChange={(e) => setNom(e.target.value)}
-        required
-      />
+        <form onSubmit={handleSubmit} className={styles.form}>
+          <input className={styles.input} type="text" name="name" placeholder="Nom du store" onChange={handleChange} required />
+          <input className={styles.input} type="text" name="address" placeholder="Adresse" onChange={handleChange} required />
+          <input className={styles.input} type="number" name="adminstore" placeholder="Admin Store ID" onChange={handleChange} required />
 
-      <input
-        placeholder="Adresse"
-        value={adresse}
-        onChange={(e) => setAdresse(e.target.value)}
-        required
-      />
+          <select className={styles.input} name="categorie" onChange={handleChange} required>
+            <option value="">-- Catégorie --</option>
+            <option value="cafe">Café</option>
+            <option value="restaurant">Restaurant</option>
+            <option value="boutique">Boutique</option>
+          </select>
 
-      <select onChange={(e) => setCategoryId(Number(e.target.value))}>
-        <option value="">Choisir catégorie</option>
-        {categories.map(c => (
-          <option key={c.id} value={c.id}>{c.nom}</option>
-        ))}
-      </select>
+          <input className={styles.input} type="text" name="phone" placeholder="Téléphone" onChange={handleChange} required />
 
-      <select onChange={(e) => setTemplateId(Number(e.target.value))}>
-        <option value="">Choisir template</option>
-        {templates.map(t => (
-          <option key={t.id} value={t.id}>{t.nom}</option>
-        ))}
-      </select>
+          <button type="submit" className={styles.button}>
+            Créer Store
+          </button>
+        </form>
 
-      <button type="submit">Créer Store</button>
-    </form>
+        {message && <p className={styles.message}>{message}</p>}
+      </div>
+    </div>
   );
-}
+};
+
+export default StoreForm;
+

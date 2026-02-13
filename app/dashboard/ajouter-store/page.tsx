@@ -3,12 +3,12 @@ import Sidebar from "@/components/sidebar/page";
 
 export default function AjouterStorePage() {
   return (
-    <div style={{ display: "flex" }}>
-      <Sidebar />
+    <div style={{ display: "flex", minHeight: "100vh" }}>
+        <Sidebar />
 
-      <div style={{ padding: 20 }}>
-        <AjouterStoreForm />
-      </div>
+        <main style={{ flex: 1, background: "#f9fafb" }}>
+            <AjouterStoreForm />
+        </main>
     </div>
   );
 }
