@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     const responseData = await registerresponse.json();
     console.log("Register API response:", responseData);
     
-    return NextResponse.json({ 
+    return NextResponse.json({  
       success: true, 
       message: 'Registration successful',
       user: responseData 
