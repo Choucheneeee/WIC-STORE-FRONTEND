@@ -12,33 +12,39 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) {
-      setError("Merci de remplir tous les champs");
+ const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setError('');
+
+  if (!email || !password) {
+    setError('Merci de remplir tous les champs');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setError(data.error || 'Email ou mot de passe incorrect');
       return;
     }
 
-    //login
-    const res=fetch("/api/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email, password }),
-    }).then((res) => {
-      if (!res.ok) {
-        setError("Email ou mot de passe incorrect");
-        return;
-      }
-      router.push("/dashboard");
-    }).catch(() => {
-      setError("Une erreur est survenue. Veuillez réessayer.");
-    });
+    // ✅ Store token if needed (localStorage, cookies)
+    localStorage.setItem('token', data.token);
+    // Redirect
+    router.push('/dashboard');
 
-    // Simulate login success
-    router.push("/dashboard");
-  };
+  } catch (err) {
+    setError('Une erreur est survenue. Veuillez réessayer.');
+  }
+};
+
 
   return (
     <div className="flex min-h-screen">
