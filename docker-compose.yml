@@ -2,14 +2,22 @@ version: "3.8"
 
 services:
   frontend:
-    build: ./
+    build: .
+    container_name: next_frontend
     ports:
       - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
     environment:
-      - BACKEND_URL=http://node_app:9876  # Use container name
+      - BACKEND_URL=http://node_app:9876
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+
+    command: npm run dev
     networks:
       - wic-store-network
 
 networks:
   wic-store-network:
-    external: true  # ← THIS IS THE KEY CHANGE
+    external: true
