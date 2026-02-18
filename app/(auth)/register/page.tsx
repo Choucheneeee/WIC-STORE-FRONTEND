@@ -52,7 +52,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-[#F8FAFC]">
       {/* Left side - Image */}
       <div
         className="hidden md:flex w-1/2 bg-cover bg-center"
@@ -60,107 +60,103 @@ export default function RegisterPage() {
       ></div>
 
       {/* Right side - Form */}
-      <div className="flex w-full md:w-1/2 justify-center items-center bg-gray-50">
+      <div className="flex w-full md:w-1/2 justify-center items-center">
         <form
           onSubmit={handleSubmit}
           className="bg-white p-10 rounded-xl shadow-lg w-full max-w-md space-y-5"
         >
-          <h2 className="text-2xl font-bold text-center text-gray-800">
+          <h2 className="text-2xl font-bold text-center text-[#334155]">
             Créer un compte
           </h2>
 
           {/* Name */}
           <div className="relative">
-            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="text"
               placeholder="Nom"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none transition"
+              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
             />
           </div>
 
           {/* Prénom */}
           <div className="relative">
-            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="text"
               placeholder="Prénom"
               value={prenom}
               onChange={(e) => setPrenom(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none transition"
+              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
             />
           </div>
 
+          {/* Téléphone */}
           <div className="relative">    
-            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="tel"
               placeholder="Numéro de téléphone"
               value={tel}
               onChange={(e) => setTel(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none transition"
+              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
             />
-          </div>
-
-          <div className="relative">    
-            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            
           </div>
         
           {/* Email */}
           <div className="relative">
-            <HiOutlineMail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <HiOutlineMail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="email"
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none transition"
+              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
             />
           </div>
 
           {/* Password */}
           <div className="relative">
-            <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="password"
               placeholder="Mot de passe"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none transition"
+              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
             />
           </div>
 
           {/* Confirm Password */}
           <div className="relative">
-            <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="password"
               placeholder="Confirmer mot de passe"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-blue-500 outline-none transition"
+              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
             />
           </div>
 
           {error && (
-            <p className="text-red-500 text-sm text-center">{error}</p>
+            <p className="text-[#FF6B6B] text-sm text-center">{error}</p>
           )}
 
           {/* Button */}
           <button
             type="submit"
-            className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold
-                       hover:bg-blue-700 hover:scale-105 transform transition"
+            className="w-full bg-[#1A4D8C] text-white py-3 rounded-lg font-semibold
+                       hover:bg-blue-800 hover:scale-105 transform transition"
           >
             S'inscrire
           </button>
 
-          <p className="text-center text-sm text-gray-600">
+          <p className="text-center text-sm text-[#334155]">
             Déjà un compte ?{" "}
-            <span className="text-blue-600 cursor-pointer hover:underline">
+            <span className="text-[#1A4D8C] cursor-pointer hover:underline">
               Se connecter
             </span>
           </p>

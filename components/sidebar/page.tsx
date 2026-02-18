@@ -2,45 +2,61 @@
 
 import { FaStore, FaPlus, FaUser, FaSignOutAlt } from "react-icons/fa";
 import Link from "next/link";
-
-
+import Image from "next/image";
 
 export default function Sidebar() {
   return (
-    <div className="h-screen w-64 bg-gray-800 text-white flex flex-col justify-between">
-      <div className="flex justify-center mt-1 mb-1">
-        <img
-          src="/wici.png" 
-          alt="Logo"
-          className="h-60 w-auto object-contain"
-        />  
-      </div >
-        {/* Menu items */}
-   
-        <div className="mt-0">
-            <ul className="space-y-4">
-            <li className="flex items-center px-6 py-2 hover:bg-gray-700 cursor-pointer rounded">
-                <FaStore className="mr-3" />
-                Mes Store
-            </li>
-            <li className="flex items-center px-6 py-2 hover:bg-gray-700 cursor-pointer rounded">
-                <FaPlus className="mr-3" />
-                <Link href="/dashboard/ajouter-store">
-                  Ajouter un Store </Link>
-            </li>
-            <li className="flex items-center px-6 py-2 hover:bg-gray-700 cursor-pointer rounded">
-                <FaUser className="mr-3" />
-                Profile
-            </li>
-            </ul>
-        </div>
+    <div className="h-screen w-64 bg-[#1A4D8C] text-white flex flex-col justify-between shadow-lg">
+      {/* Logo */}
+      <div className="flex justify-center py-6 px-4">
+        <Image
+          src="/logo.webp"
+          alt="WIC-STORE Logo"
+          width={150}
+          height={50}
+          className="h-auto w-auto object-contain"
+          priority
+        />
+      </div>
 
+      {/* Menu items */}
+      <div className="flex-1 mt-4">
+        <ul className="space-y-2">
+          <Link href="/adminstore/dashboard/mes-stores" className="w-full">
+          <li className="flex items-center px-6 py-3 hover:bg-blue-700 cursor-pointer rounded-lg transition">
+            <FaStore className="mr-3 text-lg" />
+            
+              Mes Store
+            
+          </li>
+          </Link>
+          <Link href="/adminstore/dashboard/ajouter-store" className="w-full">
+          <li className="flex items-center px-6 py-3 hover:bg-blue-700 cursor-pointer rounded-lg transition">
+            <FaPlus className="mr-3 text-lg" />
+            
+              Ajouter un Store
+            
+          </li>
+          </Link>
 
-      {/* Logout at the bottom */}
-      <div className="mb-6">
-        <button className="flex items-center w-full px-6 py-2 hover:bg-red-600 cursor-pointer rounded">
-          <FaSignOutAlt className="mr-3" />
-          Logout
+          <Link href="/adminstore/dashboard/profile" className="w-full">
+          <li className="flex items-center px-6 py-3 hover:bg-blue-700 cursor-pointer rounded-lg transition">
+            <FaUser className="mr-3 text-lg" />
+          
+            Profile
+            
+            
+          </li>
+          </Link>
+
+        </ul>
+      </div>
+
+      {/* Logout */}
+      <div className="mb-6 px-4">
+        <button className="flex items-center w-full px-4 py-3 bg-[#FF6B6B] hover:bg-red-400 text-white rounded-lg transition transform hover:scale-105">
+          <FaSignOutAlt className="mr-3 text-lg" />
+          Déconnexion
         </button>
       </div>
     </div>
