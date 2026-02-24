@@ -356,4 +356,4 @@ export default function Accueil() {
       `}</style>
     </div>
   );
-}
+} 
