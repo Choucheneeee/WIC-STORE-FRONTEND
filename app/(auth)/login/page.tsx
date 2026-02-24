@@ -1,59 +1,56 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import { useState } from "react";
 import { HiOutlineMail, HiOutlineLockClosed } from "react-icons/hi";
 
 export default function LoginPage() {
-  const router = useRouter();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
 
     if (!email || !password) {
-      setError('Merci de remplir tous les champs');
+      setError("Merci de remplir tous les champs");
       return;
     }
 
     try {
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || 'Email ou mot de passe incorrect');
-        return;
-      }
-
-      localStorage.setItem('token', data.token);
-      router.push('/adminstore/dashboard/mes-stores');
-    } catch (err) {
-      setError('Une erreur est survenue. Veuillez réessayer.');
+      await login(email, password);
+      // login() already redirects to /dashboard on success
+    } catch (err: any) {
+      setError(err.message || "Une erreur est survenue");
     }
   };
 
   return (
     <div className="flex min-h-screen bg-[#F8FAFC]">
       {/* Left side - Image */}
-      <div className="hidden md:flex w-1/2 bg-cover bg-center" style={{ backgroundImage: "url('/img-login.jpg')" }}>
-      </div>
+      <div
+        className="hidden md:flex w-1/2 bg-cover bg-center"
+        style={{ backgroundImage: "url('/img-login.jpg')" }}
+      ></div>
 
       {/* Right side - Form */}
-      <div className="flex w-full md:w-1/2 justify-center items-center">
-        <form onSubmit={handleSubmit} className="bg-white p-10 rounded-xl shadow-lg w-full max-w-md space-y-6">
-          <h2 className="text-2xl font-bold text-center text-[#334155]">Se connecter</h2>
+      <div className="flex w-full md:w-1/2 justify-center items-center bg-gray-50">
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white p-10 rounded-xl shadow-lg w-full max-w-md space-y-6"
+        >
+          <h2 className="text-2xl font-bold text-center text-gray-800">
+            Se connecter
+          </h2>
 
           {/* Email input */}
           <div className="relative">
-            <HiOutlineMail className="absolute top-1/2 left-3 -translate-y-1/2 text-[#334155]" size={20} />
+            <HiOutlineMail
+              className="absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"
+              size={20}
+            />
             <input
               type="email"
               placeholder="Email"
@@ -65,7 +62,10 @@ export default function LoginPage() {
 
           {/* Password input */}
           <div className="relative">
-            <HiOutlineLockClosed className="absolute top-1/2 left-3 -translate-y-1/2 text-[#334155]" size={20} />
+            <HiOutlineLockClosed
+              className="absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"
+              size={20}
+            />
             <input
               type="password"
               placeholder="Mot de passe"
@@ -85,7 +85,7 @@ export default function LoginPage() {
             Se connecter
           </button>
 
-          <p className="text-center text-[#1A4D8C] cursor-pointer hover:underline">
+          <p className="text-center text-blue-600 cursor-pointer hover:underline">
             Mot de passe oublié ?
           </p>
         </form>
