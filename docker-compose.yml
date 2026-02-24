@@ -11,6 +11,7 @@ services:
       - /app/node_modules
     environment:
       - BACKEND_URL=http://node_app:9876
+      - JWT_SECRET=AZERTYY&&É&8348182189DNxxxxDDD%%%asxcfjyeesdrrAAA
       - NODE_ENV=development
       - CHOKIDAR_USEPOLLING=1
       - WATCHPACK_POLLING=true
