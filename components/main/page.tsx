@@ -1,7 +1,7 @@
 export default function accueil() {
   return (
     <div>
-      <h1>Bienvenue sur la page d'accueil de WIC Store !!!!!!!</h1>
+      <h1>cjhaaaaaaaaaaa</h1>
     </div>
   );
 }

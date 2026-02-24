@@ -1,4 +1,4 @@
-// /app/api/register/route.ts
+// /app/api/auth/register/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 
 // Use environment variable or service name in Docker

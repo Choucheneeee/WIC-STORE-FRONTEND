@@ -21,21 +21,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ✅ Set HTTP‑only cookie with the token (if backend returns it)
-    const res = NextResponse.json({ success: true, ...data });
-    if (data.token) {
-      res.cookies.set({
-        name: 'token',
-        value: data.token,
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 60 * 60 * 24 * 7, // 1 week
-        path: '/',
-      });
-    }
-
-    return res;
+    // ✅ Just return the data – frontend will store token in localStorage
+    return NextResponse.json({ success: true, ...data });
   } catch (error: any) {
     console.error('Login API error:', error);
     return NextResponse.json(
