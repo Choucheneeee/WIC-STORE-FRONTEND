@@ -1,10 +1,12 @@
 "use client";
 
+import { useAuth } from '@/context/AuthContext';
 import { FaStore, FaPlus, FaUser, FaSignOutAlt } from "react-icons/fa";
 import Link from "next/link";
 import Image from "next/image";
 
 export default function Sidebar() {
+  const { logout } = useAuth();
   return (
     <div className="h-screen w-64 bg-[#1A4D8C] text-white flex flex-col justify-between shadow-lg">
       {/* Logo */}
@@ -54,10 +56,13 @@ export default function Sidebar() {
 
       {/* Logout */}
       <div className="mb-6 px-4">
-        <button className="flex items-center w-full px-4 py-3 bg-[#FF6B6B] hover:bg-red-400 text-white rounded-lg transition transform hover:scale-105">
-          <FaSignOutAlt className="mr-3 text-lg" />
-          Déconnexion
-        </button>
+        <button
+  onClick={logout}
+  className="flex items-center w-full px-4 py-3 bg-[#FF6B6B] hover:bg-red-400 text-white rounded-lg transition transform hover:scale-105"
+>
+  <FaSignOutAlt className="mr-3 text-lg" />
+  Déconnexion
+</button>
       </div>
     </div>
   );

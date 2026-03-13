@@ -92,15 +92,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push(`/${userFromResponse.user_type}/dashboard`);
   };
 
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('user');
-    localStorage.removeItem('token');
-    // Optionally call logout endpoint to notify backend (but not required)
-    fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    router.push('/');
-  };
+ const logout = () => {
+  console.log('Logout button clicked!'); // ← add this
+  setUser(null);
+  setToken(null);
+  localStorage.removeItem('user');
+  localStorage.removeItem('token');
+  fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  router.push('/');
+};
 
   return (
     <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
