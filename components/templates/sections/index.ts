@@ -14,3 +14,12 @@ export { default as BlogSection } from './BlogSection';
 export { default as GallerySection } from './GallerySection';
 export { default as LocationSection } from './LocationSection';
 export { default as Footer } from './Footer';
+
+
+export { HeroParapharma } from './HeroParapharma';
+export { TrustBar } from './TrustBar';
+export { CategoriesSection } from './CategoriesSection';
+export { ProductsSection } from './ProductsSection';
+export { TestimonialsParapharma } from './TestimonialsParapharma';
+export { CTASection } from './CTASection';
+export { ParapharmaFooter } from './ParapharmaFooter';

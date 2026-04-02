@@ -15,9 +15,11 @@ services:
       - NODE_ENV=development
       - CHOKIDAR_USEPOLLING=1
       - WATCHPACK_POLLING=true
-    networks:
+    networks: 
       - wic-store-network
 
 networks:
   wic-store-network:
     external: true
+
+    
