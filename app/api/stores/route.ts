@@ -6,22 +6,24 @@ const BACKEND_URL = process.env.BACKEND_URL || 'http://node_app:9876';
 
 export async function POST(request: NextRequest) {
   try {
-    const { nameSt, adress, adminId, category, phone } = await request.json();
+    const { name, address,ville, description,latitude,longitude, phone } = await request.json();
     
-    console.log("Received store data:", { nameSt, adress, adminId, category, phone });
+    console.log("Received store data:", { name, address, ville, description, latitude, longitude, phone });
     
-    console.log(`Attempting to store user at backend URL: ${BACKEND_URL}`);
+
     const createStoreresponse = await fetch(`${BACKEND_URL}/api/store/createStore`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ nameSt, adress, adminId, category, phone: phone }),
+      body: JSON.stringify({ name, address, ville, description, latitude, longitude, phone }),
     });
-    
+
     if (!createStoreresponse.ok) {
       const errorText = await createStoreresponse.text();
       console.error('Backend error:', errorText);
+      
+
       return NextResponse.json(
         { success: false, error: 'createStore failed' },
         { status: createStoreresponse.status }
