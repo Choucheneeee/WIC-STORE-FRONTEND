@@ -28,7 +28,7 @@ export default function Sidebar() {
           <li className="flex items-center px-6 py-3 hover:bg-blue-700 cursor-pointer rounded-lg transition">
             <FaStore className="mr-3 text-lg" />
             
-              Mes Store
+              Mes Storeeee
             
           </li>
           </Link>

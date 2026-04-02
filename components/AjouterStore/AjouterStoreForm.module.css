@@ -1,64 +1,107 @@
 .page {
   width: 100%;
-  padding: 100px;
+  min-height: 100vh;
+  padding: 80px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: linear-gradient(135deg, #f8fafc, #e0e7ff);
+  font-family: 'Inter', sans-serif;
 }
 
 .card {
   width: 100%;
   max-width: 700px;
   background: #ffffff;
-  padding: 32px;
-  border-radius: 14px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+  padding: 40px 32px;
+  border-radius: 20px;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.12);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 35px 60px rgba(0, 0, 0, 0.15);
 }
 
 .title {
   text-align: center;
-  font-size: 22px;
-  font-weight: 600;
-  margin-bottom: 24px;
-  color: #111827;
+  font-size: 26px;
+  font-weight: 700;
+  margin-bottom: 30px;
+  color: #1a4d8c;
+  letter-spacing: 0.5px;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .input {
-  padding: 12px 14px;
-  border-radius: 10px;
+  padding: 14px 18px;
+  border-radius: 12px;
   border: 1px solid #3e4ca5;
-  font-size: 14px;
+  font-size: 15px;
   outline: none;
-  transition: all 0.2s ease;
+  transition: all 0.25s ease;
+  background: #f8f9ff;
 }
 
 .input:focus {
   border-color: #6366f1;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+  background: #ffffff;
+}
+
+.input::placeholder {
+  color: #9ca3af;
+  font-weight: 500;
 }
 
 .button {
-  margin-top: 10px;
-  padding: 12px;
-  border-radius: 10px;
+  margin-top: 12px;
+  padding: 14px 0;
+  border-radius: 12px;
   border: none;
-  background: #6366f1;
+  background: linear-gradient(90deg, #6366f1, #4f46e5);
   color: white;
   font-weight: 600;
+  font-size: 16px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: all 0.3s ease;
+  box-shadow: 0 6px 15px rgba(99, 102, 241, 0.4);
 }
 
 .button:hover {
-  background: #4f46e5;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(99, 102, 241, 0.45);
 }
 
 .message {
-  margin-top: 16px;
+  margin-top: 18px;
   text-align: center;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 500;
   color: #16a34a;
+}
+
+/* Select adjustments for nicer style */
+select.input {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background: #f8f9ff url("data:image/svg+xml,%3Csvg fill='none' stroke='%239ca3af' stroke-width='2' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E") no-repeat right 14px center/16px 16px;
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .card {
+    padding: 30px 24px;
+  }
+  .title {
+    font-size: 22px;
+  }
 }
