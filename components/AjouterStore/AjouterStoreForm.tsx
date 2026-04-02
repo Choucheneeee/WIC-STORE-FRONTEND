@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "../../context/AuthContext";
 import styles from "./AjouterStoreForm.module.css";
 
 const StoreForm: React.FC = () => {
+  const { token, user } = useAuth();
   const [formData, setFormData] = useState({
     name: "",
     address: "",
-    adminstore: "",
-    categorie: "",
+    ville: "",
+    description: "",
     latitude: "",
     longitude: "",
     phone: "",
@@ -28,30 +30,38 @@ const StoreForm: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!user || !token) {
+      setMessage("Vous devez être connecté pour créer un store.");
+      return;
+    }
+
     try {
-  const response = await fetch("/api/stores", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(formData), // Fixed: convert data to JSON string
-  });
+      const response = await fetch("/api/stores", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(formData),
+      });
 
-  // Check if the response status is OK (200-299)
-  if (!response.ok) {
-    // Try to parse error message from response body, otherwise use status text
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `HTTP error ${response.status}`);
-  }
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP error ${response.status}`);
+      }
 
-  const data = await response.json(); // Parse response body as JSON
-  setMessage(data.message); // Access message from parsed data
-} catch (error: any) { 
-  // Handle both network errors and application errors
-  const errorMessage =
-    error.message || error.response?.data?.message || "Erreur serveur ❌";
-  setMessage(errorMessage);
-}
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Erreur serveur ❌");
+      }
+
+      setMessage(data.message);
+    } catch (error: any) {
+      const errorMessage =
+        error.message || error.response?.data?.message || "Erreur serveur ❌";
+      setMessage(errorMessage);
+    }
   };
 
   return (
@@ -60,18 +70,47 @@ const StoreForm: React.FC = () => {
         <h2 className={styles.title}>Ajouter un Store</h2>
 
         <form onSubmit={handleSubmit} className={styles.form}>
-          <input className={styles.input} type="text" name="name" placeholder="Nom du store" onChange={handleChange} required />
-          <input className={styles.input} type="text" name="address" placeholder="Adresse" onChange={handleChange} required />
-          <input className={styles.input} type="number" name="adminstore" placeholder="Admin Store ID" onChange={handleChange} required />
-
-          <select className={styles.input} name="categorie" onChange={handleChange} required>
-            <option value="">-- Catégorie --</option>
-            <option value="cafe">Café</option>
-            <option value="restaurant">Restaurant</option>
-            <option value="boutique">Boutique</option>
-          </select>
-
-          <input className={styles.input} type="text" name="phone" placeholder="Téléphone" onChange={handleChange} required />
+          <input
+            className={styles.input}
+            type="text"
+            name="name"
+            placeholder="Nom du store"
+            onChange={handleChange}
+            required
+          />
+          <input
+            className={styles.input}
+            type="text"
+            name="address"
+            placeholder="Adresse"
+            onChange={handleChange}
+            required
+          />
+          <input
+            className={styles.input}
+            type="text"
+            name="ville"
+            placeholder="Ville"
+            onChange={handleChange}
+            required
+          />
+          <input
+            className={styles.input}
+            type="text"
+            name="description"
+            placeholder="Description"
+            onChange={handleChange}
+            required
+          />
+  
+          <input
+            className={styles.input}
+            type="text"
+            name="phone"
+            placeholder="Téléphone"
+            onChange={handleChange}
+            required
+          />
 
           <button type="submit" className={styles.button}>
             Créer Store
@@ -85,4 +124,3 @@ const StoreForm: React.FC = () => {
 };
 
 export default StoreForm;
-
