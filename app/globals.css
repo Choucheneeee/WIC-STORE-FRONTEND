@@ -1,5 +1,6 @@
+/* app/globals.css */
 @import "tailwindcss";
-@import '../node_modules/@fortawesome/fontawesome-free/css/all.min.css';
+@import "@fortawesome/fontawesome-free/css/all.min.css";
 
 :root {
   --background: #ffffff;
