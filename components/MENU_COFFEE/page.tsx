@@ -2,6 +2,14 @@ import React, { useState } from 'react'
 import Reveal from "@/components/Reveal";
 import CoffeeBean from "@/components/HERO_COFFEE/page";
 
+export default Reveal;
+
+type CoffeeBeanProps = {
+  size: number;
+  opacity: number;
+  rotate: number;
+};
+
 function page() {
   const [activeMenu, setActiveMenu] = useState(0);
   const COFFEES = [
@@ -9,6 +17,9 @@ function page() {
   ...
 ];
   return (
+
+    
+
      <section id="menu" className="py-24 relative overflow-hidden">
         <div
           className="absolute inset-0"
