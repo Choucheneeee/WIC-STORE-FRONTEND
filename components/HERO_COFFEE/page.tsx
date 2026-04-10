@@ -8,7 +8,7 @@ type CoffeeBeanProps = {
   rotate: number;
 };
 
-function CoffeeBean({ size, opacity, rotate }: CoffeeBeanProps) {
+export function CoffeeBean({ size, opacity, rotate }: CoffeeBeanProps) {
   return (
     <div
       className="relative"

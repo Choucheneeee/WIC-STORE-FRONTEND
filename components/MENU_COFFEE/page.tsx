@@ -1,8 +1,5 @@
 import React, { useState } from 'react'
-import Reveal from "@/components/Reveal";
-import CoffeeBean from "@/components/HERO_COFFEE/page";
-
-export default Reveal;
+import { CoffeeBean } from "@/components/HERO_COFFEE/page";
 
 type CoffeeBeanProps = {
   size: number;
@@ -10,11 +7,12 @@ type CoffeeBeanProps = {
   rotate: number;
 };
 
+
+
 function page() {
   const [activeMenu, setActiveMenu] = useState(0);
   const COFFEES = [
-  { id: "1", name: "Espresso", temp: "HOT", color: "#...", ... },
-  ...
+  { id: 1, name: "Espresso", temp: "HOT", color: "#c8622a", accent: "#e8a45a", tag: "Classic", price: "$3.00", desc: "A concentrated shot of coffee with a rich flavor and velvety crema." },
 ];
   return (
 
@@ -26,7 +24,7 @@ function page() {
           style={{ background: "linear-gradient(180deg, #0c0500 0%, #130800 50%, #0c0500 100%)" }}
         />
         <div className="relative z-10 max-w-7xl mx-auto px-8">
-          <Reveal>
+         
             <div className="flex items-end justify-between mb-16">
               <div>
                 <div className="font-mono-custom text-xs tracking-[0.5em] text-amber-600 uppercase mb-4">
@@ -53,13 +51,13 @@ function page() {
                 ))}
               </div>
             </div>
-          </Reveal>
+         
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {COFFEES.filter(
               (c) => activeMenu === 0 || (activeMenu === 1 && c.temp === "HOT") || (activeMenu === 2 && c.temp === "COLD")
             ).map((coffee, i) => (
-              <Reveal key={coffee.id} delay={i * 0.12} direction={i % 2 === 0 ? "left" : "right"}>
+             
                 <div
                   className="card-hover relative p-8 overflow-hidden group"
                   style={{
@@ -114,7 +112,7 @@ function page() {
                     style={{ background: `linear-gradient(135deg, ${coffee.accent}08 0%, transparent 60%)` }}
                   />
                 </div>
-              </Reveal>
+             
             ))}
           </div>
         </div>

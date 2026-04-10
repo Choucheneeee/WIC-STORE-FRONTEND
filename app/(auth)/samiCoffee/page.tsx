@@ -10,7 +10,7 @@ import MENU_COFFEE from "@/components/MENU_COFFEE/page";
 import STORY_COFFEE from "@/components/STORY_COFFEE/page";
 import PROCESS_COFFEE from "@/components/PROCESS_COFFEE/page";
 import CTA_BAND_COFFEE from "@/components/CTA_BAND_COFFEE/page";
-import FOOTER_COFFEE from "@/components/FOOTER_COFFEE/page";  
+import FOOTER_COFFEE from "@/components/FOOTER_COFFEE/page";
 
 
 

@@ -1,6 +1,5 @@
 import React from 'react'
-import Reveal from "@/components/Reveal";
-import CoffeeBean from "@/components/HERO_COFFEE/page";
+import { CoffeeBean } from "@/components/HERO_COFFEE/page";
 
 function page() {
   return (
@@ -25,7 +24,7 @@ function page() {
         </div>
 
         <div className="relative z-10 max-w-4xl mx-auto px-8 text-center">
-          <Reveal>
+          
             <div className="font-mono-custom text-xs tracking-[0.5em] text-amber-600 uppercase mb-8">
               ◈ Find Us
             </div>
@@ -45,7 +44,7 @@ function page() {
                 Book a Table
               </button>
             </div>
-          </Reveal>
+          
         </div>
       </section>
   )

@@ -1,6 +1,28 @@
 import React from 'react'
 
 function page() {
+  const PROCESS = [
+  {
+    step: "01",
+    title: "Source",
+    desc: "Direct-trade relationships with 200+ farms across three continents.",
+  },
+  {
+    step: "02",
+    title: "Roast",
+    desc: "Drum-roasted in small 12kg batches. Each bean tracked to its peak profile.",
+  },
+  {
+    step: "03",
+    title: "Brew",
+    desc: "Precision extraction — temperature, pressure, and time held to the gram.",
+  },
+  {
+    step: "04",
+    title: "Serve",
+    desc: "Poured with intention. Every cup a ceremony.",
+  },
+];
   return (
     <section
         id="brew"
@@ -8,18 +30,15 @@ function page() {
         style={{ background: "linear-gradient(180deg, #0c0500 0%, #110700 100%)" }}
       >
         <div className="max-w-7xl mx-auto px-8">
-          <Reveal>
             <div className="text-center mb-20">
               <div className="font-mono-custom text-xs tracking-[0.5em] text-amber-600 uppercase mb-4">
                 ◈ How We Work
               </div>
               <h2 className="font-display text-6xl font-black text-amber-100">The Process</h2>
             </div>
-          </Reveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {PROCESS.map((p, i) => (
-              <Reveal key={p.step} delay={i * 0.15}>
                 <div className="relative group">
                   {/* Connector line */}
                   {i < PROCESS.length - 1 && (
@@ -45,7 +64,6 @@ function page() {
                     </p>
                   </div>
                 </div>
-              </Reveal>
             ))}
           </div>
         </div>

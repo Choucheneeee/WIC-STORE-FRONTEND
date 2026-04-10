@@ -1,13 +1,11 @@
 import React from 'react'
-import Reveal from "@/components/Reveal";
-import CoffeeBean from "@/components/HERO_COFFEE/page";
+import {CoffeeBean} from "@/components/HERO_COFFEE/page";
 
 function page() {
   return (
     <section id="story" className="py-32 max-w-7xl mx-auto px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
           {/* Visual side */}
-          <Reveal direction="left">
             <div className="relative">
               {/* Large circle */}
               <div
@@ -47,10 +45,9 @@ function page() {
                 <div className="font-mono-custom text-amber-700/50 text-xs">Washed · Light Roast</div>
               </div>
             </div>
-          </Reveal>
+        
 
           {/* Text side */}
-          <Reveal direction="right">
             <div>
               <div className="font-mono-custom text-xs tracking-[0.5em] text-amber-600 uppercase mb-6">
                 ◈ Our Story
@@ -72,7 +69,7 @@ function page() {
                 Read Full Story →
               </button>
             </div>
-          </Reveal>
+         
         </div>
       </section>
   )

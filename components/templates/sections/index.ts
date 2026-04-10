@@ -14,3 +14,14 @@ export { default as BlogSection } from './BlogSection';
 export { default as GallerySection } from './GallerySection';
 export { default as LocationSection } from './LocationSection';
 export { default as Footer } from './Footer';
+
+export { default as NAVBAR_COFFEE } from "./NAVBAR_COFFEE";
+export { default as HERO_COFFEE } from "./HERO_COFFEE";
+export { default as MARQUEE_COFFEE } from "./MARQUEE_COFFEE";
+export { default as STATS_COFFEE } from "./STATS_COFFEE";
+export { default as MENU_COFFEE } from "./MENU_COFFEE";
+export { default as STORY_COFFEE } from "./STORY_COFFEE";
+export { default as PROCESS_COFFEE } from "./PROCESS_COFFEE";
+export { default as CTA_BAND_COFFEE } from "./CTA_BAND_COFFEE";
+export { default as FOOTER_COFFEE } from "./FOOTER_COFFEE";
+export { CoffeeBean } from "./CoffeeBean";
