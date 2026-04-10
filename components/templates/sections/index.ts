@@ -25,3 +25,11 @@ export { default as PROCESS_COFFEE } from "./PROCESS_COFFEE";
 export { default as CTA_BAND_COFFEE } from "./CTA_BAND_COFFEE";
 export { default as FOOTER_COFFEE } from "./FOOTER_COFFEE";
 export { CoffeeBean } from "./CoffeeBean";
+
+export { HeroParapharma } from './HeroParapharma';
+export { TrustBar } from './TrustBar';
+export { CategoriesSection } from './CategoriesSection';
+export { ProductsSection } from './ProductsSection';
+export { TestimonialsParapharma } from './TestimonialsParapharma';
+export { CTASection } from './CTASection';
+export { ParapharmaFooter } from './ParapharmaFooter';
