@@ -1,63 +1,66 @@
-// /app/api/auth/register/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 
-// Use environment variable or service name in Docker
 const BACKEND_URL = process.env.BACKEND_URL || 'http://node_app:9876';
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, address,ville, description,latitude,longitude, phone } = await request.json();
-    
-    console.log("Received store data:", { name, address, ville, description, latitude, longitude, phone });
-    
+    // Get the token from the request headers
+    const authHeader = request.headers.get('authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return NextResponse.json(
+        { success: false, error: 'Missing or invalid Authorization header' },
+        { status: 401 }
+      );
+    }
+    const token = authHeader.substring(7); // Remove 'Bearer '
 
-    const createStoreresponse = await fetch(`${BACKEND_URL}/api/store/createStore`, {
+    // Parse the full payload sent from the frontend form
+    const payload = await request.json();
+
+    // Validate required fields (matching backend expectations)
+    const { name, address, ville, description, categorie_id } = payload;
+    if (!name || !address || !ville || !description || !categorie_id) {
+      return NextResponse.json(
+        { success: false, error: 'Missing required fields: name, address, ville, description, categorie_id' },
+        { status: 400 }
+      );
+    }
+
+    // Forward the request to the backend, including the token and all fields
+    const backendResponse = await fetch(`${BACKEND_URL}/api/store/createStore`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ name, address, ville, description, latitude, longitude, phone }),
+      body: JSON.stringify(payload), // send everything (name, address, ville, description, phone, latitude, longitude, categorie_id)
     });
 
-    if (!createStoreresponse.ok) {
-      const errorText = await createStoreresponse.text();
-      console.error('Backend error:', errorText);
-      
+    const responseData = await backendResponse.json().catch(() => ({}));
 
+    if (!backendResponse.ok) {
+      console.error('Backend error:', responseData);
       return NextResponse.json(
-        { success: false, error: 'createStore failed' },
-        { status: createStoreresponse.status }
+        { success: false, error: responseData.message || 'Store creation failed' },
+        { status: backendResponse.status }
       );
     }
 
-    const responseData = await createStoreresponse.json();
-    console.log("store API response:", responseData);
-    
-    return NextResponse.json({ 
-      success: true, 
-      message: 'store successful',
-      user: responseData 
+    return NextResponse.json({
+      success: true,
+      message: responseData.message || 'Store created successfully',
+      store: responseData.store,
     });
-    
   } catch (error: any) {
-    console.error('store error:', error);
-    
-    // Check if it's a connection error
+    console.error('Store API error:', error);
     if (error.code === 'ECONNREFUSED') {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Backend service is unavailable. Please check if backend is running.' 
-        },
+        { success: false, error: 'Backend service unavailable' },
         { status: 503 }
       );
     }
-    
     return NextResponse.json(
-      { 
-        success: false, 
-        error: error.message || 'store failed' 
-      },
+      { success: false, error: error.message || 'Internal server error' },
       { status: 500 }
     );
   }
