@@ -45,6 +45,22 @@ export default function PreviewPage() {
     }
   }, [template]);
 
+  // After loading styles, add this effect for scripts
+useEffect(() => {
+  if (!template) return;
+  const scripts = template.json_config?.scripts;
+  if (Array.isArray(scripts) && scripts.length) {
+    const scriptEls = scripts.map((src: string) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      document.body.appendChild(script);
+      return script;
+    });
+    return () => scriptEls.forEach(script => script.remove());
+  }
+}, [template]);
+
   if (loading) return <div>Chargement de la prévisualisation...</div>;
   if (error) return <div>Erreur : {error}</div>;
 
