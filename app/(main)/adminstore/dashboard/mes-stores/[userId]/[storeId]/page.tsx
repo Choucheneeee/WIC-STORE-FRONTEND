@@ -1,119 +1,34 @@
+// app/adminstore/stores/[storeId]/page.tsx
 'use client';
-
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
-
-// ─── Define all main sections (unchanged) ──────────────────────────────────
-const SECTIONS = [
-  {
-    id: 'template',
-    icon: '🎨',
-    label: 'Template',
-    color: '#FF6B6B',
-    actions: [
-      { id: 'change-template', icon: '🖼️', label: 'Changer de thème', desc: 'Choisir un nouveau template' },
-      { id: 'colors',          icon: '🎨', label: 'Couleurs',         desc: 'Palette primaire & secondaire' },
-      { id: 'fonts',           icon: '🔤', label: 'Typographie',      desc: 'Polices pour titres et texte' },
-      { id: 'layout',          icon: '⬜', label: 'Mise en page',     desc: 'Afficher / masquer des sections' },
-    ],
-  },
-  {
-    id: 'store-info',
-    icon: '🏪',
-    label: 'Boutique',
-    color: '#1A4D8C',
-    actions: [
-      { id: 'edit-profile',    icon: '✏️', label: 'Profil & Infos',   desc: 'Nom, slogan, téléphone, adresse' },
-      { id: 'logo-cover',      icon: '🖼️', label: 'Logo & Visuels',   desc: 'Logo, hero image, cover photo' },
-      { id: 'opening-hours',   icon: '🕐', label: 'Horaires',         desc: "Jours ouvrés, heures d'ouverture" },
-      { id: 'social-links',    icon: '🔗', label: 'Réseaux Sociaux',  desc: 'Instagram, Facebook, TikTok…' },
-      { id: 'location',        icon: '📍', label: 'Localisation',     desc: 'Carte, latitude, longitude' },
-    ],
-  },
-  {
-    id: 'domain',
-    icon: '🌐',
-    label: 'Domaine & Hébergement',
-    color: '#0E7490',
-    actions: [
-      { id: 'subdomain',      icon: '🏷️', label: 'Sous-domaine',        desc: 'maboutique.wicstore.tn' },
-      { id: 'custom-domain',  icon: '🔗', label: 'Domaine personnalisé', desc: 'www.moncommerce.com' },
-      { id: 'ssl',            icon: '🔒', label: 'Certificat SSL',       desc: 'Activer HTTPS automatique' },
-      { id: 'performance',    icon: '⚡', label: 'Performance',          desc: 'Cache, compression, CDN' },
-    ],
-  },
-  {
-    id: 'products',
-    icon: '🛍️',
-    label: 'Produits',
-    color: '#10B981',
-    actions: [
-      { id: 'list-products',  icon: '📋', label: 'Liste des produits', desc: 'Voir, modifier, supprimer' },
-      { id: 'add-product',    icon: '➕', label: 'Ajouter un produit', desc: 'Nom, prix, images, stock' },
-      { id: 'categories',     icon: '🏷️', label: 'Catégories',         desc: 'Gérer les familles de produits' },
-      { id: 'promotions',     icon: '🎁', label: 'Promotions',         desc: 'Soldes, codes promo' },
-    ],
-  },
-  {
-    id: 'members',
-    icon: '👥',
-    label: 'Membres',
-    color: '#8B5CF6',
-    actions: [
-      { id: 'list-members',   icon: '👤', label: 'Liste des membres',   desc: 'Voir tous les employés' },
-      { id: 'add-member',     icon: '➕', label: 'Ajouter un membre',    desc: 'Inviter par email, définir un rôle' },
-      { id: 'roles',          icon: '🔑', label: 'Rôles & permissions', desc: 'Admin, éditeur, simple utilisateur' },
-      { id: 'invitations',    icon: '📧', label: 'Invitations',         desc: 'Suivi des invitations envoyées' },
-    ],
-  },
-];
-
-// ─── small animated number component ─────────────────────────────────────────
-function AnimNum({ val, suffix = '' }: { val: number; suffix?: string }) {
-  const [cur, setCur] = useState(0);
-  useEffect(() => {
-    let n = 0;
-    const step = val / 45;
-    const id = setInterval(() => {
-      n += step;
-      if (n >= val) { setCur(val); clearInterval(id); }
-      else setCur(Math.floor(n));
-    }, 18);
-    return () => clearInterval(id);
-  }, [val]);
-  return <>{cur.toLocaleString()}{suffix}</>;
-}
+import { SECTIONS } from '@/lib/constants';
+import TopBar from '@/components/store/TopBar';
+import Sidebar from '@/components/store/Sidebar';
+import StoreInfoCard from '@/components/store/StoreInfoCard';
+import StatsRow from '@/components/store/StatsRow';
+import SectionHeader from '@/components/store/SectionHeader';
+import ActionCardsGrid from '@/components/store/ActionCardsGrid';
+import PublishBanner from '@/components/store/PublishBanner';
+import TemplateModal from '@/components/store/TemplateModal/TemplateModal';
 
 export default function StoreDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { userId, storeId } = params;
+  const { storeId } = params;
 
-  // ─── State for store data fetched from backend ──────────────────────────
   const [storeData, setStoreData] = useState<any>(null);
   const [storeLoading, setStoreLoading] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
-
-  // ─── State for template selection modal ─────────────────────────────────
   const [showTemplateModal, setShowTemplateModal] = useState(false);
-  const [templates, setTemplates] = useState<any[]>([]);
-  const [templatesLoading, setTemplatesLoading] = useState(false);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [submittingTemplate, setSubmittingTemplate] = useState(false);
-  // New states for preview inside modal
-  const [previewMode, setPreviewMode] = useState(false);
-  const [previewTemplateId, setPreviewTemplateId] = useState<string | null>(null);
-
-  // ─── Existing state for UI ──────────────────────────────────────────────
-  const [active, setActive]           = useState<string>(SECTIONS[0].id);
-  const [mounted, setMounted]         = useState(false);
+  const [active, setActive] = useState<string>(SECTIONS[0].id);
+  const [mounted, setMounted] = useState(false);
   const [isPublished, setIsPublished] = useState(true);
-  const [mobileNav, setMobileNav]     = useState(false);
+  const [mobileNav, setMobileNav] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
-  // ─── Fetch store info from backend ──────────────────────────────────────
-  useEffect(() => {
+useEffect(() => {
     const fetchStore = async () => {
       try {
         const token = localStorage.getItem('token');
@@ -151,83 +66,50 @@ export default function StoreDetailPage() {
     }
   }, [storeId, router]);
 
-  // ─── Fetch templates when modal opens (only once) ───────────────────────
-  useEffect(() => {
-    if (showTemplateModal && templates.length === 0 && !previewMode) {
-      setTemplatesLoading(true);
-      fetch('/api/templates')
-        .then(res => res.json())
-        .then(data => {
-          setTemplates(data);
-          setTemplatesLoading(false);
-        })
-        .catch(err => {
-          console.error(err);
-          setTemplatesLoading(false);
-        });
+
+  useEffect(() => { setTimeout(() => setMounted(true), 60); }, []);
+  useEffect(() => { mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); }, [active]);
+
+const handleApplyTemplate = async (templateId: string) => {
+  setSubmittingTemplate(true);
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      router.push('/login');
+      return;
     }
-  }, [showTemplateModal, templates.length, previewMode]);
 
-  // ─── Handler to change template ─────────────────────────────────────────
-  const handleChangeTemplate = async () => {
-    if (!selectedTemplateId) return;
-    setSubmittingTemplate(true);
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) throw new Error('Non authentifié');
+    // ✅ Add /api prefix
+    const response = await fetch(`/api/templates/select/${templateId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ store_id: Number(storeId) }),
+    });
 
-      const response = await fetch(`/api/store/${storeId}/template`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ template_id: selectedTemplateId }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Erreur lors du changement de template');
-      }
-
-      alert('Template changé avec succès !');
-      setShowTemplateModal(false);
-      setSelectedTemplateId(null);
-      setPreviewMode(false);
-      setPreviewTemplateId(null);
-    } catch (err: any) {
-      alert(err.message);
-    } finally {
-      setSubmittingTemplate(false);
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Erreur lors du changement de template');
     }
-  };
 
-  // ─── Open preview inside modal ──────────────────────────────────────────
-  const openPreview = (templateId: string) => {
-    setPreviewTemplateId(templateId);
-    setPreviewMode(true);
-  };
-
-  // ─── Close preview and go back to list ──────────────────────────────────
-  const closePreview = () => {
-    setPreviewMode(false);
-    setPreviewTemplateId(null);
-  };
-
-  useEffect(() => {
-    const t = setTimeout(() => setMounted(true), 60);
-    return () => clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [active]);
+    const result = await response.json();
+    alert(result.message || 'Template appliqué avec succès !');
+    
+    // Optional: refresh store data or redirect
+    // router.refresh();
+  } catch (err: any) {
+    alert(err.message);
+  } finally {
+    setSubmittingTemplate(false);
+  }
+};
 
   const section = SECTIONS.find(s => s.id === active)!;
-  const isAccent = section.color === '#FF6B6B';
 
   return (
-    <>
+    <div className="shell">
       <style>{`
         /* ─── all your existing CSS (exactly as before) ─────────────────────── */
         /* (keep everything from the previous version – no changes needed) */
@@ -795,291 +677,45 @@ export default function StoreDetailPage() {
         }
         .overlay.show { opacity:1; }
       `}</style>
+      <TopBar
+        storeId={storeId as string}
+        isPublished={isPublished}
+        onTogglePublish={() => setIsPublished(p => !p)}
+        onMobileNavToggle={() => setMobileNav(o => !o)}
+        mounted={mounted}
+      />
 
-      <div className="shell">
-        {/* TOP BAR (unchanged) */}
-        <header className={`topbar ${mounted ? 'in' : ''}`}>
-          <button className="ham" onClick={() => setMobileNav(o => !o)} aria-label="Menu">
-            <span /><span /><span />
-          </button>
+      <div className="body-row">
+        <Sidebar
+          activeSection={active}
+          onSectionChange={setActive}
+          mounted={mounted}
+          mobileNavOpen={mobileNav}
+          onMobileNavClose={() => setMobileNav(false)}
+        />
 
-          <div className="brand" onClick={() => router.push('/adminstore/dashboard/mes-stores')}>
-            <div className="brand-mark">🏪</div>
-            <span className="brand-name">WicStore</span>
-          </div>
-
-          <div className="sep" />
-
-          <nav className="crumbs">
-            <span>Dashboard</span>
-            <span className="arr">›</span>
-            <span>Mes Boutiques</span>
-            <span className="arr">›</span>
-            <b>Boutique #{String(storeId).slice(0, 8)}</b>
-          </nav>
-
-          <div className="spacer" />
-
-          <div className="topbar-right">
-            <button
-              className="btn-back"
-              onClick={() => router.push('/adminstore/dashboard/mes-stores')}
-            >
-              ← Retour aux boutiques
-            </button>
-
-            <button
-              className={`pill ${isPublished ? 'pill-live' : 'pill-off'}`}
-              onClick={() => setIsPublished(p => !p)}
-              title="Changer statut"
-            >
-              <span className="dot" />
-              {isPublished ? 'En ligne' : 'Hors ligne'}
-            </button>
-
-            <button className="btn btn-ghost">Aperçu</button>
-            <button className="btn btn-coral">Publier ↗</button>
-          </div>
-        </header>
-
-        <div className="body-row">
-          <div
-            className={`overlay ${mobileNav ? 'show' : ''}`}
-            onClick={() => setMobileNav(false)}
+        <main className={`main ${mounted ? 'in' : ''}`} ref={mainRef}>
+          <StoreInfoCard storeData={storeData} loading={storeLoading} error={storeError} />
+          <StatsRow />
+          <SectionHeader section={section} />
+          <ActionCardsGrid
+            actions={section.actions}
+            sectionColor={section.color}
+            onActionClick={(actionId) => {
+              if (actionId === 'change-template') setShowTemplateModal(true);
+              // handle other actions
+            }}
           />
-
-          {/* SIDEBAR */}
-          <nav className={`sidebar ${mounted ? 'in' : ''} ${mobileNav ? 'mob-open' : ''}`}>
-            {SECTIONS.map(sec => {
-              const isActive = active === sec.id;
-              const isCoral = sec.color === '#FF6B6B';
-              return (
-                <div
-                  key={sec.id}
-                  className={`nav-item ${isActive ? (isCoral ? 'active-coral' : 'active') : ''}`}
-                  onClick={() => { setActive(sec.id); setMobileNav(false); }}
-                >
-                  <span className="nav-ico">{sec.icon}</span>
-                  <span className="nav-lbl">{sec.label}</span>
-                </div>
-              );
-            })}
-          </nav>
-
-          {/* MAIN */}
-          <main className={`main ${mounted ? 'in' : ''}`} ref={mainRef}>
-            {/* Store Info Card */}
-            {storeLoading && (
-              <div className="store-info-card" style={{ justifyContent: 'center' }}>
-                <div className="sk sk-title" style={{ width: '200px', height: '20px', background: '#E2E8F0', borderRadius: '8px' }} />
-              </div>
-            )}
-            {storeError && (
-              <div className="store-info-card" style={{ background: '#FEF2F2', borderColor: '#FCA5A5' }}>
-                <span>❌ {storeError}</span>
-              </div>
-            )}
-            {storeData && (
-              <div className="store-info-card">
-                <div className="store-info-left">
-                  <div className="store-badge">🏪</div>
-                  <div className="store-details">
-                    <h2>{storeData.name}</h2>
-                    <p>{storeData.description || 'Aucune description'}</p>
-                  </div>
-                </div>
-                <div className="store-meta">
-                  <span>📞 {storeData.phone || '—'}</span>
-                  <span>📍 {storeData.address || ''} {storeData.ville || ''}</span>
-                  {storeData.categorie && <span>📂 {storeData.categorie.name}</span>}
-                  <span className={storeData.is_active ? 't-up' : 't-warn'}>
-                    {storeData.is_active ? '✓ Actif' : '✗ Inactif'}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Stats row */}
-            <div className="stats-row">
-              {[
-                { ico:'👁️', bg:'#EBF2FC', val:4820, lbl:'Visiteurs / mois', trend:'↑ +12% ce mois', tcls:'t-up' },
-                { ico:'🛍️', bg:'#FFF0F0', val:148,  lbl:'Produits actifs',   trend:'4 en rupture',   tcls:'t-warn' },
-                { ico:'📄', bg:'#EBF2FC', val:23,   lbl:'Pages indexées',    trend:'Sitemap à jour', tcls:'t-info' },
-                { ico:'📈', bg:'#F0FDF4', val:87,   lbl:'Score SEO',         trend:'↑ Bon niveau',   tcls:'t-up', sfx:'%' },
-              ].map((s, i) => (
-                <div className="stat-card" key={i} style={{ animationDelay:`${i*65}ms` }}>
-                  <div className="stat-ico" style={{ background:s.bg }}>{s.ico}</div>
-                  <div className="stat-num"><AnimNum val={s.val} suffix={s.sfx} /></div>
-                  <div className="stat-lbl">{s.lbl}</div>
-                  <div className={`stat-trend ${s.tcls}`}>{s.trend}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* Section header */}
-            <div className="sec-hdr">
-              <div className="sec-left">
-                <div className="sec-badge" style={{ background:`${section.color}14` }}>
-                  {section.icon}
-                </div>
-                <h2 className="sec-title">{section.label}</h2>
-                <span className={`sec-count ${isAccent ? 'coral' : ''}`}>
-                  {section.actions.length} actions
-                </span>
-              </div>
-            </div>
-
-            {/* Action cards with onClick for "change-template" */}
-            <div className="cards-grid">
-              {section.actions.map((act, idx) => (
-                <div
-                  key={act.id}
-                  className={`acard ${isAccent ? 'coral' : ''}`}
-                  style={{ animationDelay:`${idx * 55}ms` }}
-                  onClick={() => {
-                    if (act.id === 'change-template') {
-                      setShowTemplateModal(true);
-                    }
-                  }}
-                >
-                  <div className="acard-top">
-                    <div className="acard-ico-wrap" style={{ background:`${section.color}12` }}>
-                      {act.icon}
-                    </div>
-                    <div className="acard-arr">→</div>
-                  </div>
-                  <div className="acard-lbl">{act.label}</div>
-                  <div className="acard-desc">{act.desc}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* Publish banner */}
-            <div className={`pub-banner ${isPublished ? '' : 'offline'}`}>
-              <div className="pub-text">
-                <h3>{isPublished ? '✅ Boutique en ligne' : '⚠️ Boutique hors ligne'}</h3>
-                <p>
-                  {isPublished
-                    ? 'Accessible aux visiteurs — dernière mise à jour il y a 2h'
-                    : 'Publiez votre boutique pour la rendre visible au public'}
-                </p>
-              </div>
-              <div className="pub-btns">
-                <button className="btn btn-glass" onClick={() => setIsPublished(p => !p)}>
-                  {isPublished ? 'Dépublier' : 'Publier'}
-                </button>
-                <button className="btn btn-solid-white">
-                  Voir le site →
-                </button>
-              </div>
-            </div>
-          </main>
-        </div>
+          <PublishBanner isPublished={isPublished} onTogglePublish={() => setIsPublished(p => !p)} />
+        </main>
       </div>
 
-      {/* Template Selection Modal - Larger + Preview inside */}
-      {showTemplateModal && (
-        <div className="modal-overlay" onClick={() => setShowTemplateModal(false)}>
-          <div className="modal-container" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>{previewMode ? 'Aperçu du thème' : 'Choisir un nouveau thème'}</h2>
-              <button className="modal-close" onClick={() => {
-                if (previewMode) closePreview();
-                else setShowTemplateModal(false);
-              }}>✕</button>
-            </div>
-            <div className="modal-content">
-              {previewMode && previewTemplateId ? (
-                <>
-                  <div className="preview-header">
-                    <button className="btn-back-to-list" onClick={closePreview}>
-                      ← Retour à la liste
-                    </button>
-                  </div>
-                  <iframe
-                    src={`/preview/${previewTemplateId}`}
-                    className="preview-iframe"
-                    title="Aperçu du template"
-                  />
-                </>
-              ) : (
-                <>
-                  {templatesLoading && (
-                    <div style={{ textAlign: 'center', padding: '2rem' }}>Chargement des templates...</div>
-                  )}
-                  {!templatesLoading && templates.length === 0 && (
-                    <div style={{ textAlign: 'center', padding: '2rem', color: 'red' }}>Aucun template trouvé.</div>
-                  )}
-                  {!templatesLoading && templates.length > 0 && (
-                    <div className="templates-grid">
-                      {templates.map((template) => (
-                        <div
-                          key={template.id}
-                          className={`template-card ${selectedTemplateId === template.id ? 'selected' : ''}`}
-                        >
-                          <Image
-                            src={template.preview_image || '/placeholder.jpg'}
-                            alt={template.display_name}
-                            width={300}
-                            height={200}
-                            className="template-image"
-                          />
-                          <div className="template-info">
-                            <div className="template-title">{template.display_name}</div>
-                            <div className="template-desc">{template.description?.slice(0, 80)}...</div>
-                            {template.is_premium && (
-                              <span className="premium-badge">Premium</span>
-                            )}
-                            <div className="template-actions">
-                              <button
-                                className="btn-preview"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openPreview(template.id);
-                                }}
-                              >
-                                Aperçu
-                              </button>
-                              <button
-                                className="btn-preview"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedTemplateId(template.id);
-                                }}
-                                style={{
-                                  background: selectedTemplateId === template.id ? '#1A4D8C' : 'transparent',
-                                  color: selectedTemplateId === template.id ? 'white' : '#1A4D8C',
-                                  borderColor: '#1A4D8C',
-                                }}
-                              >
-                                Sélectionner
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-            {!previewMode && (
-              <div className="modal-actions">
-                <button className="btn-cancel" onClick={() => setShowTemplateModal(false)}>
-                  Annuler
-                </button>
-                <button
-                  className="btn-confirm"
-                  disabled={!selectedTemplateId || submittingTemplate}
-                  onClick={handleChangeTemplate}
-                >
-                  {submittingTemplate ? 'Mise à jour...' : 'Appliquer ce thème'}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </>
+      <TemplateModal
+        isOpen={showTemplateModal}
+        onClose={() => setShowTemplateModal(false)}
+        onApplyTemplate={handleApplyTemplate}
+        submitting={submittingTemplate}
+      />
+    </div>
   );
 }
