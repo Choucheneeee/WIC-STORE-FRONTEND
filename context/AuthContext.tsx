@@ -65,7 +65,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('token', data.token);
 
     // Redirect to role‑specific dashboard
-    router.push(`/${userFromResponse.user_type}/dashboard`);
+    console.log('User type on login:', userFromResponse.user_type); // ← add this
+     if (userFromResponse.user_type === 'adminstore') {
+      router.push('/adminstore/dashboard/mes-stores');
+    }
+    router.push(`/${userFromResponse.user_type}/dashboard/mes-stores`);
   };
 
   const register = async (userData: any) => {
