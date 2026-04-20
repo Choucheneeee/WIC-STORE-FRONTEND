@@ -19,5 +19,30 @@ export { default as Footer } from './Footer';
 export { default as StatsSection } from './NoirCoffe/STATS';
 export { default as StorySection } from './NoirCoffe/STORY';
 export { default as ProcessSection } from './NoirCoffe/PROCESS';
-export { default as CTASection } from './NoirCoffe/CTA';
 
+export { default as NAVBAR_COFFEE } from "./NAVBAR_COFFEE";
+export { default as HERO_COFFEE } from "./HERO_COFFEE";
+export { default as MARQUEE_COFFEE } from "./MARQUEE_COFFEE";
+export { default as STATS_COFFEE } from "./STATS_COFFEE";
+export { default as MENU_COFFEE } from "./MENU_COFFEE";
+export { default as STORY_COFFEE } from "./STORY_COFFEE";
+export { default as PROCESS_COFFEE } from "./PROCESS_COFFEE";
+export { default as CTA_BAND_COFFEE } from "./CTA_BAND_COFFEE";
+export { default as FOOTER_COFFEE } from "./FOOTER_COFFEE";
+export { CoffeeBean } from "./CoffeeBean";
+
+export { HeroParapharma } from './HeroParapharma';
+export { TrustBar } from './TrustBar';
+export { CategoriesSection } from './CategoriesSection';
+export { ProductsSection } from './ProductsSection';
+export { TestimonialsParapharma } from './TestimonialsParapharma';
+export { CTASection } from './CTASection';
+export { ParapharmaFooter } from './ParapharmaFooter';
+
+export { default as Navbar } from './Navbar';
+export { default as Hero } from './Hero';
+export { default as Marquee } from './Marquee';
+export { default as Collections } from './Collections';
+export { default as Products } from './Products';
+export { default as EditorialBanner } from './EditorialBanner';
+export { default as Newsletter } from './Newsletter';

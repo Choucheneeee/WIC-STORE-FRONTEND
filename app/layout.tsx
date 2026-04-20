@@ -1,7 +1,6 @@
 import { AuthProvider } from '@/context/AuthContext';
 import AuthGuard from '@/components/AuthGuard';
 import './globals.css';
-import '@fortawesome/fontawesome-free/css/all.min.css';
 
 export const metadata = {
   title: 'WIC-STORE',
@@ -22,10 +21,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>
+      <body suppressHydrationWarning>
         <AuthProvider>
           <AuthGuard>
-            {children}
+           
+              {children}
+          
           </AuthGuard>
         </AuthProvider>
       </body>
