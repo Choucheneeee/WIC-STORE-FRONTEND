@@ -15,6 +15,7 @@ import ProductsModal from '@/components/store/ProductsModal/ProductsModal';
 import AddProductModal from '@/components/store/AddProductModal/AddProductModal';
 import CategoriesModal from '@/components/store/CategoriesModal/CategoriesModal';
 import PromotionsModal from '@/components/store/PromotionsModal/PromotionsModal';
+import MembersModal from '@/components/store/MembersModal/MembersModal';
 
 export default function StoreDetailPage() {
   const params = useParams();
@@ -25,7 +26,7 @@ export default function StoreDetailPage() {
   const [storeLoading, setStoreLoading] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<
-    'template' | 'products' | 'addProduct' | 'categories' | 'promotions' | null>
+    'template' | 'products' | 'addProduct' | 'categories' | 'promotions' | 'members' | null>
   (null);
   const [submittingTemplate, setSubmittingTemplate] = useState(false);
   const [active, setActive] = useState<string>(SECTIONS[0].id);
@@ -730,6 +731,8 @@ const handleApplyTemplate = async (templateId: string) => {
               else if (actionId === 'promotions') {
                 setActiveModal('promotions');
               }
+              else if (actionId === 'list-members') setActiveModal('members');
+              else if (actionId === 'add-member') setActiveModal('members');
             }}
           />
           <PublishBanner isPublished={isPublished} onTogglePublish={() => setIsPublished(p => !p)} />
@@ -772,6 +775,14 @@ const handleApplyTemplate = async (templateId: string) => {
 
       {activeModal === 'promotions' && (
         <PromotionsModal
+          isOpen={true}
+          onClose={() => setActiveModal(null)}
+          storeId={storeId as string}
+        />
+      )}
+
+      {activeModal === 'members' && (
+        <MembersModal
           isOpen={true}
           onClose={() => setActiveModal(null)}
           storeId={storeId as string}
