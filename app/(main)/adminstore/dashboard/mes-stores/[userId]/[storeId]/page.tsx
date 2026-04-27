@@ -11,6 +11,11 @@ import SectionHeader from '@/components/store/SectionHeader';
 import ActionCardsGrid from '@/components/store/ActionCardsGrid';
 import PublishBanner from '@/components/store/PublishBanner';
 import TemplateModal from '@/components/store/TemplateModal/TemplateModal';
+import ProductsModal from '@/components/store/ProductsModal/ProductsModal';
+import AddProductModal from '@/components/store/AddProductModal/AddProductModal';
+import CategoriesModal from '@/components/store/CategoriesModal/CategoriesModal';
+import PromotionsModal from '@/components/store/PromotionsModal/PromotionsModal';
+import MembersModal from '@/components/store/MembersModal/MembersModal';
 
 export default function StoreDetailPage() {
   const params = useParams();
@@ -20,13 +25,20 @@ export default function StoreDetailPage() {
   const [storeData, setStoreData] = useState<any>(null);
   const [storeLoading, setStoreLoading] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
-  const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [activeModal, setActiveModal] = useState<
+    'template' | 'products' | 'addProduct' | 'categories' | 'promotions' | 'members' | null>
+  (null);
   const [submittingTemplate, setSubmittingTemplate] = useState(false);
   const [active, setActive] = useState<string>(SECTIONS[0].id);
   const [mounted, setMounted] = useState(false);
   const [isPublished, setIsPublished] = useState(true);
   const [mobileNav, setMobileNav] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+  const handleProductAdded = () => {
+    // If you want to refresh the list modal when it's open, you'd need a ref or context.
+    // Simpler: the list modal will fetch fresh data each time it opens.
+    // So nothing to do here unless you want to emit an event.
+  };
 
 useEffect(() => {
     const fetchStore = async () => {
@@ -702,20 +714,80 @@ const handleApplyTemplate = async (templateId: string) => {
             actions={section.actions}
             sectionColor={section.color}
             onActionClick={(actionId) => {
-              if (actionId === 'change-template') setShowTemplateModal(true);
-              // handle other actions
+              if (actionId === 'change-template') {
+                setActiveModal('template');
+              }
+
+              else if (actionId === 'list-products') {
+                setActiveModal('products');
+              }
+
+              else if (actionId === 'add-product') {
+                setActiveModal('addProduct');
+              }
+              else if (actionId === 'categories') {
+                setActiveModal('categories');
+              }
+              else if (actionId === 'promotions') {
+                setActiveModal('promotions');
+              }
+              else if (actionId === 'list-members') setActiveModal('members');
+              else if (actionId === 'add-member') setActiveModal('members');
             }}
           />
           <PublishBanner isPublished={isPublished} onTogglePublish={() => setIsPublished(p => !p)} />
         </main>
       </div>
 
-      <TemplateModal
-        isOpen={showTemplateModal}
-        onClose={() => setShowTemplateModal(false)}
-        onApplyTemplate={handleApplyTemplate}
-        submitting={submittingTemplate}
-      />
+      {activeModal === 'template' && (
+        <TemplateModal
+          isOpen={true}
+          onClose={() => setActiveModal(null)}
+          onApplyTemplate={handleApplyTemplate}
+          submitting={submittingTemplate}
+        />
+      )}
+
+      {activeModal === 'products' && (
+        <ProductsModal
+          isOpen={true}
+          onClose={() => setActiveModal(null)}
+          storeId={storeId as string}
+        />
+      )}
+
+      {activeModal === 'addProduct' && (
+        <AddProductModal
+          isOpen={true}
+          onClose={() => setActiveModal(null)}
+          storeId={storeId as string}
+          onProductAdded={handleProductAdded}
+        />
+      )}
+
+      {activeModal === 'categories' && (
+        <CategoriesModal
+          isOpen={true}
+          onClose={() => setActiveModal(null)}
+          storeId={storeId as string}
+        />
+      )}
+
+      {activeModal === 'promotions' && (
+        <PromotionsModal
+          isOpen={true}
+          onClose={() => setActiveModal(null)}
+          storeId={storeId as string}
+        />
+      )}
+
+      {activeModal === 'members' && (
+        <MembersModal
+          isOpen={true}
+          onClose={() => setActiveModal(null)}
+          storeId={storeId as string}
+        />
+      )}
     </div>
   );
 }
