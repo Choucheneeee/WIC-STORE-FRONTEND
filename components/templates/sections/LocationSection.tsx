@@ -1,5 +1,8 @@
+// components/templates/sections/LocationSection.tsx
+'use client';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useDesign } from '@/context/DesignContext';
 
 interface LocationSectionProps {
   leftImage?: string;
@@ -15,6 +18,7 @@ interface LocationSectionProps {
   hours: string;
   buttonText?: string;
   buttonLink?: string;
+  design?: any;
 }
 
 export default function LocationSection({
@@ -31,37 +35,64 @@ export default function LocationSection({
   hours,
   buttonText = 'get directions',
   buttonLink = '#',
+  design: propDesign,
 }: LocationSectionProps) {
+  const contextDesign = useDesign();
+  const design = propDesign || contextDesign;
+
+  const primaryColor = design?.colors?.primary || '#E07A5F';
+  const textColor = design?.colors?.text || '#1E1E1E';
+  const bodyFont = design?.typography?.bodyFont || "'Plus Jakarta Sans', sans-serif";
+  const headingFont = design?.typography?.headingFont || "'Sora', sans-serif";
+  const btnStyle = design?.buttons?.outline || {
+    class: 'tf-button style3',
+    backgroundColor: 'transparent',
+    borderColor: 'var(--primary)',
+    textColor: 'var(--primary)',
+    borderRadius: '30px',
+    padding: '10px 25px',
+  };
+  const containerMaxWidth = design?.spacing?.containerMaxWidth || '1200px';
+
+  const linkColor = primaryColor;
+  const buttonStyle: React.CSSProperties = {
+    backgroundColor: btnStyle.backgroundColor,
+    border: btnStyle.borderColor ? `1px solid ${btnStyle.borderColor}` : 'none',
+    color: btnStyle.textColor,
+    padding: btnStyle.padding,
+    borderRadius: btnStyle.borderRadius,
+    display: 'inline-block',
+    textDecoration: 'none',
+  };
+
   return (
-    <section className="location">
-      <div className="container">
-        <div className="row">
-          <div className="col-xl-4 col-md-12">
+    <section className="location" style={{ padding: '60px 0' }}>
+      <div className="container" style={{ maxWidth: containerMaxWidth, margin: '0 auto' }}>
+        <div className="row" style={{ display: 'flex', alignItems: 'center' }}>
+          <div className="col-xl-4 col-md-12" style={{ marginBottom: '1rem' }}>
             <div className="image left" data-aos="fade-right">
-              <Image src={leftImage || '/placeholder.jpg'} alt="" width={400} height={300} />
+              <Image src={leftImage || '/placeholder.jpg'} alt="" width={400} height={300} style={{ width: '100%', height: 'auto', borderRadius: design?.effects?.borderRadius || '8px' }} />
             </div>
           </div>
           <div className="col-xl-4 col-md-12">
             <div className="content">
-              <div className="block-text center">
-                <p className="subtitle" data-aos="fade-up">{subtitle}</p>
-                <h3 className="title" data-aos="fade-up">{title}</h3>
-                <p className="text" data-aos="fade-up">{description}</p>
-                <h6 data-aos="fade-up">{phoneLabel}</h6>
-                <h3 className="phone" data-aos="fade-up">{phone}</h3>
-                <h6 data-aos="fade-up">{infoLabel}</h6>
-                <p className="mb-6" data-aos="fade-up"><span>Address:</span> {address}</p>
-                <p className="mb-6" data-aos="fade-up"><span>Mail:</span> {email}</p>
-                <p className="mb-6" data-aos="fade-up"><span>Opening Hour:</span> {hours}</p>
-                <Link href={buttonLink} className="tf-button style3" data-aos="fade-up">
-                  {buttonText}
-                </Link>
+              <div className="block-text center" style={{ textAlign: 'center' }}>
+                <p className="subtitle" style={{ fontFamily: headingFont, color: primaryColor }}>{subtitle}</p>
+                <h3 className="title" style={{ fontFamily: headingFont, color: textColor, fontSize: '1.8rem', marginBottom: '1rem' }}>{title}</h3>
+                <p className="text" style={{ fontFamily: bodyFont, color: design?.colors?.textLight, marginBottom: '1.5rem' }}>{description}</p>
+                <h6 style={{ fontFamily: headingFont }}>{phoneLabel}</h6>
+                <h3 className="phone" style={{ fontFamily: headingFont, color: primaryColor, marginBottom: '1rem' }}>{phone}</h3>
+                <h6 style={{ fontFamily: headingFont }}>{infoLabel}</h6>
+                <p className="mb-6" style={{ fontFamily: bodyFont }}><span style={{ fontWeight: 'bold' }}>Address:</span> {address}</p>
+                <p className="mb-6" style={{ fontFamily: bodyFont }}><span style={{ fontWeight: 'bold' }}>Mail:</span> <a href={`mailto:${email}`} style={{ color: linkColor }}>{email}</a></p>
+                <p className="mb-6" style={{ fontFamily: bodyFont }}><span style={{ fontWeight: 'bold' }}>Opening Hour:</span> {hours}</p>
+                <Link href={buttonLink} className={btnStyle.class} style={buttonStyle}>{buttonText}</Link>
               </div>
             </div>
           </div>
-          <div className="col-xl-4 col-md-12" data-aos="fade-left">
+          <div className="col-xl-4 col-md-12" data-aos="fade-left" style={{ marginBottom: '1rem' }}>
             <div className="image right">
-              <Image src={rightImage || '/placeholder.jpg'} alt="" width={400} height={300} />
+              <Image src={rightImage || '/placeholder.jpg'} alt="" width={400} height={300} style={{ width: '100%', height: 'auto', borderRadius: design?.effects?.borderRadius || '8px' }} />
             </div>
           </div>
         </div>

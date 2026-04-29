@@ -784,6 +784,7 @@ form button {
 }
 .top-bar {
   background: #e6c9a2;
+  background-color: #E07A5F !important;
   height: 50px;
   display: flex;
   align-items: center;
@@ -11412,3 +11413,15 @@ img.mfp-img {
 }
 
 /*# sourceMappingURL=app.css.map */
+
+/* Before */
+.tf-button.style1 {
+  background: #E07A5F;
+  color: #fff;
+}
+
+/* After */
+.tf-button.style1 {
+  background: var(--primary);
+  color: #fff;
+}

@@ -33,6 +33,8 @@ export default function StoreDetailPage() {
   const [mounted, setMounted] = useState(false);
   const [isPublished, setIsPublished] = useState(true);
   const [mobileNav, setMobileNav] = useState(false);
+  const [currentTemplateId, setCurrentTemplateId] = useState<string | null>(null);
+
   const mainRef = useRef<HTMLElement>(null);
   const handleProductAdded = () => {
     // If you want to refresh the list modal when it's open, you'd need a ref or context.
@@ -66,6 +68,8 @@ useEffect(() => {
 
         const data = await response.json();
         setStoreData(data);
+        setCurrentTemplateId(data.template_id || null);   // adjust field name if needed
+
       } catch (err: any) {
         setStoreError(err.message);
       } finally {
@@ -739,12 +743,14 @@ const handleApplyTemplate = async (templateId: string) => {
         </main>
       </div>
 
+      // Inside page.tsx, where you render the modal:
       {activeModal === 'template' && (
         <TemplateModal
           isOpen={true}
           onClose={() => setActiveModal(null)}
           onApplyTemplate={handleApplyTemplate}
           submitting={submittingTemplate}
+          storeId={storeId as string}   // <-- pass the store ID
         />
       )}
 
