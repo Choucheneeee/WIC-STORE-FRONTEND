@@ -1,17 +1,10 @@
-// components/store/Members/MemberForm.tsx
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { Member } from './MembersModal';
 
 interface MemberFormProps {
-  initialData?: {
-    id?: number;
-    name: string;
-    email: string;
-    role: string;
-    phone?: string;
-    status: 'active' | 'inactive';
-  };
-  onSubmit: (data: any) => Promise<void>;
+  initialData?: Member | null;
+  onSubmit: (data: any) => void;
   onCancel: () => void;
   submitting: boolean;
 }
@@ -19,9 +12,9 @@ interface MemberFormProps {
 export default function MemberForm({ initialData, onSubmit, onCancel, submitting }: MemberFormProps) {
   const [name, setName] = useState(initialData?.name || '');
   const [email, setEmail] = useState(initialData?.email || '');
-  const [role, setRole] = useState(initialData?.role || 'editor');
+  const [role, setRole] = useState<Member['role']>(initialData?.role || 'editor');
   const [phone, setPhone] = useState(initialData?.phone || '');
-  const [status, setStatus] = useState(initialData?.status || 'active');
+  const [status, setStatus] = useState<Member['status']>(initialData?.status || 'active');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +34,7 @@ export default function MemberForm({ initialData, onSubmit, onCancel, submitting
       <div className="form-row">
         <div className="form-group">
           <label>Rôle *</label>
-          <select value={role} onChange={e => setRole(e.target.value)}>
+          <select value={role} onChange={e => setRole(e.target.value as Member['role'])}>
             <option value="admin">Administrateur</option>
             <option value="editor">Éditeur</option>
             <option value="viewer">Visualisateur</option>
@@ -54,7 +47,7 @@ export default function MemberForm({ initialData, onSubmit, onCancel, submitting
       </div>
       <div className="form-group">
         <label>Statut</label>
-        <select value={status} onChange={e => setStatus(e.target.value as 'active' | 'inactive')}>
+        <select value={status} onChange={e => setStatus(e.target.value as Member['status'])}>
           <option value="active">Actif</option>
           <option value="inactive">Inactif</option>
         </select>

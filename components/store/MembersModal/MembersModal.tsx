@@ -13,6 +13,13 @@ interface MembersModalProps {
   isOpen: boolean;
   onClose: () => void;
   storeId: string;
+  initialData?: {
+    id?: number;
+    name: string;
+    email: string;
+    role: string;
+    initialData?: any;
+  };
 }
 
 export interface Member {
@@ -26,13 +33,14 @@ export interface Member {
 }
 
 export default function MembersModal({ isOpen, onClose, storeId }: MembersModalProps) {
-  const [members, setMembers] = useState([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<'list' | 'form' | 'preview'>('list');
-  const [selectedMember, setSelectedMember] = useState<any>(null);
-  const [editingMember, setEditingMember] = useState<any>(null);
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  
 
   useEffect(() => {
     if (isOpen) {
@@ -179,11 +187,7 @@ export default function MembersModal({ isOpen, onClose, storeId }: MembersModalP
           <button className="btn-cancel" onClick={onClose}>Fermer</button>
         </div>
       </div>
-    </div>
-  );
-}
-
-<style>{`
+      <style>{`
 /* Members Modal specific styles */
 .members-modal .modal-container {
   max-width: 800px;
@@ -208,6 +212,60 @@ export default function MembersModal({ isOpen, onClose, storeId }: MembersModalP
 }
 .add-member-btn:hover {
   background: #0e3a6b;
+}
+  .modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-container {
+  background: white;
+  border-radius: 24px;
+  width: 90%;
+  max-width: 800px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.modal-content {
+  padding: 1.5rem;
+}
+
+.modal-actions {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e2e8f0;
+  text-align: right;
+}
+
+.btn-cancel {
+  background: #f1f5f9;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 40px;
+  cursor: pointer;
 }
 
 .member-card {
@@ -299,4 +357,127 @@ export default function MembersModal({ isOpen, onClose, storeId }: MembersModalP
   margin-bottom: 0.75rem;
   animation: pulse 1.5s infinite;
 }
+  /* MemberForm styles */
+.member-form {
+  margin-top: 1rem;
+}
+.member-form .form-group {
+  margin-bottom: 1rem;
+}
+.member-form .form-group label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+  color: #334155;
+}
+.member-form .form-group input,
+.member-form .form-group select {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.member-form .form-group input:focus,
+.member-form .form-group select:focus {
+  outline: none;
+  border-color: #1A4D8C;
+  box-shadow: 0 0 0 3px rgba(26,77,140,0.1);
+}
+.member-form .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.member-form .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.2rem;
+}
+.btn-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #1A4D8C;
+  color: white;
+  border: none;
+  border-radius: 40px;
+  padding: 0.6rem 1.2rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-confirm:hover:not(:disabled) {
+  background: #0e3a6b;
+  transform: translateY(-1px);
+}
+.btn-confirm:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* MemberPreview styles */
+.preview-container {
+  background: white;
+  border-radius: 20px;
+  padding: 1.5rem;
+}
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+.btn-back-to-list, .btn-edit {
+  background: #f1f5f9;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 40px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-back-to-list:hover, .btn-edit:hover {
+  background: #e2e8f0;
+}
+.btn-edit {
+  background: #1A4D8C;
+  color: white;
+}
+.btn-edit:hover {
+  background: #0e3a6b;
+}
+.preview-content {
+  text-align: center;
+}
+.preview-details {
+  margin-top: 1.5rem;
+  text-align: left;
+  background: #f8fafc;
+  padding: 1rem;
+  border-radius: 16px;
+}
+.preview-details p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  font-size: 0.9rem;
+}
   `}</style>
+    </div>
+  );
+}
+
