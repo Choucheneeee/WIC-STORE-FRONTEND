@@ -302,10 +302,7 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
           </button>
         </div>
       </div>
-    </div>
-  );
-}
-<style>{`
+      <style>{`
 /* Products Modal Styles */
 .error-banner {
   background: #fee2e2;
@@ -564,3 +561,6 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
 }
 
 `}</style>
+    </div>
+  );
+}

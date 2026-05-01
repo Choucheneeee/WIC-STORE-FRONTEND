@@ -1,5 +1,8 @@
+// components/templates/sections/GallerySection.tsx
+'use client';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useDesign } from '@/context/DesignContext';
 
 interface GalleryItem {
   image: string;
@@ -11,10 +14,18 @@ interface GalleryItem {
 
 interface GallerySectionProps {
   items: GalleryItem[];
+  design?: any;
 }
 
-export default function GallerySection({ items }: GallerySectionProps) {
+export default function GallerySection({ items, design: propDesign }: GallerySectionProps) {
+  const contextDesign = useDesign();
+  const design = propDesign || contextDesign;
+
   const itemsArray = Array.isArray(items) ? items : [];
+  const primaryColor = design?.colors?.primary || '#E07A5F';
+  const bodyFont = design?.typography?.bodyFont || "'Plus Jakarta Sans', sans-serif";
+  const headingFont = design?.typography?.headingFont || "'Sora', sans-serif";
+  const borderRadius = design?.effects?.borderRadius || '8px';
 
   if (itemsArray.length === 0) {
     return (
@@ -38,14 +49,20 @@ export default function GallerySection({ items }: GallerySectionProps) {
             {itemsArray.map((item, idx) => (
               <div className="gallery-box" key={idx}>
                 <div className="image">
-                  <Image src={item.image} alt={item.name} width={400} height={300} />
+                  <Image 
+                    src={item.image} 
+                    alt={item.name} 
+                    width={400} 
+                    height={300} 
+                    style={{ borderRadius }}
+                  />
                 </div>
                 <div className="content">
-                  <h5 className="name">{item.name}</h5>
-                  <p className="cate">{item.category}</p>
-                  <div className="line"></div>
-                  <p className="text">{item.description}</p>
-                  <Link href={item.link || '#'} className="action">
+                  <h5 className="name" style={{ fontFamily: headingFont }}>{item.name}</h5>
+                  <p className="cate" style={{ fontFamily: bodyFont }}>{item.category}</p>
+                  <div className="line" style={{ backgroundColor: primaryColor, height: '2px', width: '50px' }}></div>
+                  <p className="text" style={{ fontFamily: bodyFont }}>{item.description}</p>
+                  <Link href={item.link || '#'} className="action" style={{ color: primaryColor, textDecoration: 'none' }}>
                     <i className="fa fa-arrow-right"></i>
                   </Link>
                 </div>

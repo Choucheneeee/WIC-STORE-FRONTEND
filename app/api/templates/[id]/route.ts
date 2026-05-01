@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:3000';
+const BACKEND_URL = process.env.BACKEND_URL || 'http://node_app:9876';
 
 export async function GET(
   request: NextRequest,
@@ -14,6 +14,8 @@ export async function GET(
     });
 
     const data = await response.json();
+    console.log('Requête envoyée à l\'API backend pour GET /api/templates/[id]:', `${BACKEND_URL}/api/templates/${id}`);
+    console.log('Réponse de l\'API backend pour GET /api/templates/[id]:', data);
     return NextResponse.json(data, { status: response.status });
   } catch (error) {
     console.error('Erreur dans GET /api/templates/[id]:', error);
