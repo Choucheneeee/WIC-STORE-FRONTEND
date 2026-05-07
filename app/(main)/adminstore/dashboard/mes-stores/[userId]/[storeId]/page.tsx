@@ -19,6 +19,7 @@ import MembersModal from '@/components/store/MembersModal/MembersModal';
 import { DesignSettings } from '@/context/DesignContext';
 import ColorsModal from '@/components/store/ColorsModal/ColorsModal';
 import LiveColorEditor from '@/components/store/LiveColorEditor/LiveColorEditor';
+import LayoutModal from '@/components/store/LayoutModal/LayoutModal';
 
 export default function StoreDetailPage() {
   const params = useParams();
@@ -40,9 +41,27 @@ export default function StoreDetailPage() {
   const [colorConfig, setColorConfig] = useState<any>(null); // will hold designSettings
   const [showColorsModal, setShowColorsModal] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+const [showLayoutModal, setShowLayoutModal] = useState(false);
 
 
 
+
+const handleSaveLayout = async (newJsonConfig: any) => {
+  const token = localStorage.getItem('token');
+  const response = await fetch(`/api/store/${storeId}/layout`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ json_config: newJsonConfig }),
+  });
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.message || 'Failed to update layout');
+  }
+  alert('Mise en page mise à jour avec succès !');
+};
   const fetchCurrentTemplate = async () => {
   try {
     const token = localStorage.getItem('token');
@@ -789,6 +808,7 @@ const handleApplyTemplate = async (templateId: string) => {
               else if (actionId === 'promotions') setActiveModal('promotions');
               else if (actionId === 'list-members') setActiveModal('members');
               else if (actionId === 'add-member') setActiveModal('members');
+              else if (actionId === 'layout') setShowLayoutModal(true);
             }}
           />
           <PublishBanner isPublished={isPublished} onTogglePublish={() => setIsPublished(p => !p)} />
@@ -851,6 +871,15 @@ const handleApplyTemplate = async (templateId: string) => {
     storeId={storeId as string}
   />
 )}
+{showLayoutModal && (
+  <LayoutModal
+    isOpen={true}
+    onClose={() => setShowLayoutModal(false)}
+    storeId={storeId as string}
+    onSave={handleSaveLayout}
+  />
+)}
+
 
 {/* Members Modal */}
 {activeModal === 'members' && (

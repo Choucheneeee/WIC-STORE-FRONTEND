@@ -16,7 +16,8 @@ export default function TemplatePreview({ templateId, onBack, design: externalDe
   const [design, setDesign] = useState<DesignSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
+  console.log('Fetching template:', templateId);
+  console.log('externalDesign:', externalDesign);
   useEffect(() => {
     if (!templateId) return;
     fetch(`/api/templates/${templateId}`)
@@ -91,6 +92,8 @@ export default function TemplatePreview({ templateId, onBack, design: externalDe
     </DesignProvider>
   );
 }
+
+
 
 const defaultDesign: DesignSettings = {
   colors: {
