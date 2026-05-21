@@ -16,6 +16,10 @@ import AddProductModal from '@/components/store/AddProductModal/AddProductModal'
 import CategoriesModal from '@/components/store/CategoriesModal/CategoriesModal';
 import PromotionsModal from '@/components/store/PromotionsModal/PromotionsModal';
 import MembersModal from '@/components/store/MembersModal/MembersModal';
+import { DesignSettings } from '@/context/DesignContext';
+import ColorsModal from '@/components/store/ColorsModal/ColorsModal';
+import LiveColorEditor from '@/components/store/LiveColorEditor/LiveColorEditor';
+import LayoutModal from '@/components/store/LayoutModal/LayoutModal';
 
 export default function StoreDetailPage() {
   const params = useParams();
@@ -34,13 +38,83 @@ export default function StoreDetailPage() {
   const [isPublished, setIsPublished] = useState(true);
   const [mobileNav, setMobileNav] = useState(false);
   const [currentTemplateId, setCurrentTemplateId] = useState<string | null>(null);
-
+  const [colorConfig, setColorConfig] = useState<any>(null); // will hold designSettings
+  const [showColorsModal, setShowColorsModal] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+const [showLayoutModal, setShowLayoutModal] = useState(false);
+
+
+
+
+const handleSaveLayout = async (newJsonConfig: any) => {
+  const token = localStorage.getItem('token');
+  const response = await fetch(`/api/store/${storeId}/layout`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ json_config: newJsonConfig }),
+  });
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.message || 'Failed to update layout');
+  }
+  alert('Mise en page mise à jour avec succès !');
+};
+  const fetchCurrentTemplate = async () => {
+  try {
+    const token = localStorage.getItem('token');
+    const res = await fetch(`/api/store/${storeId}/template`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setCurrentTemplateId(data.templateId || null);
+    } else {
+      setCurrentTemplateId(null);
+    }
+  } catch (err) {
+    console.error('Failed to fetch current template:', err);
+    setCurrentTemplateId(null);
+  }
+};
+
+
+const [showLiveEditor, setShowLiveEditor] = useState(false);
+
+
   const handleProductAdded = () => {
     // If you want to refresh the list modal when it's open, you'd need a ref or context.
     // Simpler: the list modal will fetch fresh data each time it opens.
     // So nothing to do here unless you want to emit an event.
   };
+
+  const handleSaveColors = async (newDesign: DesignSettings) => {
+  const token = localStorage.getItem('token');
+  const response = await fetch(`/api/store/${storeId}/design`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ designSettings: newDesign }),
+  });
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.message || 'Failed to update colors');
+  }
+  // Update local state to reflect new colors
+  setColorConfig(newDesign);
+  // Optionally refresh other parts of the page
+};
+
+useEffect(() => {
+  if (storeId) {
+    fetchCurrentTemplate();
+  }
+}, [storeId]);
+
 
 useEffect(() => {
     const fetchStore = async () => {
@@ -68,6 +142,9 @@ useEffect(() => {
 
         const data = await response.json();
         setStoreData(data);
+        if (data.color_config) {
+            setColorConfig(data.color_config.designSettings || null);
+          }
         setCurrentTemplateId(data.template_id || null);   // adjust field name if needed
 
       } catch (err: any) {
@@ -112,7 +189,9 @@ const handleApplyTemplate = async (templateId: string) => {
 
     const result = await response.json();
     alert(result.message || 'Template appliqué avec succès !');
-    
+
+    await fetchCurrentTemplate();
+
     // Optional: refresh store data or redirect
     // router.refresh();
   } catch (err: any) {
@@ -718,82 +797,98 @@ const handleApplyTemplate = async (templateId: string) => {
             actions={section.actions}
             sectionColor={section.color}
             onActionClick={(actionId) => {
-              if (actionId === 'change-template') {
-                setActiveModal('template');
+              console.log('Action clicked:', actionId);
+              if (actionId === 'change-template') setActiveModal('template');
+              else if (actionId === 'colors') {
+                setShowLiveEditor(true);
               }
-
-              else if (actionId === 'list-products') {
-                setActiveModal('products');
-              }
-
-              else if (actionId === 'add-product') {
-                setActiveModal('addProduct');
-              }
-              else if (actionId === 'categories') {
-                setActiveModal('categories');
-              }
-              else if (actionId === 'promotions') {
-                setActiveModal('promotions');
-              }
+              else if (actionId === 'list-products') setActiveModal('products');
+              else if (actionId === 'add-product') setActiveModal('addProduct');
+              else if (actionId === 'categories') setActiveModal('categories');
+              else if (actionId === 'promotions') setActiveModal('promotions');
               else if (actionId === 'list-members') setActiveModal('members');
               else if (actionId === 'add-member') setActiveModal('members');
+              else if (actionId === 'layout') setShowLayoutModal(true);
             }}
           />
           <PublishBanner isPublished={isPublished} onTogglePublish={() => setIsPublished(p => !p)} />
-        </main>
-      </div>
+</main>
+</div>
 
-      // Inside page.tsx, where you render the modal:
-      {activeModal === 'template' && (
-        <TemplateModal
-          isOpen={true}
-          onClose={() => setActiveModal(null)}
-          onApplyTemplate={handleApplyTemplate}
-          submitting={submittingTemplate}
-          storeId={storeId as string}   // <-- pass the store ID
-        />
-      )}
+{/* Template Modal */}
+{activeModal === 'template' && (
+  <TemplateModal
+    isOpen={true}
+    onClose={() => setActiveModal(null)}
+    onApplyTemplate={handleApplyTemplate}
+    submitting={submittingTemplate}
+    storeId={storeId as string}
+  />
+)}
 
-      {activeModal === 'products' && (
-        <ProductsModal
-          isOpen={true}
-          onClose={() => setActiveModal(null)}
-          storeId={storeId as string}
-        />
-      )}
+{/* Products Modal */}
+{activeModal === 'products' && (
+  <ProductsModal
+    isOpen={true}
+    onClose={() => setActiveModal(null)}
+    storeId={storeId as string}
+  />
+)}
 
-      {activeModal === 'addProduct' && (
-        <AddProductModal
-          isOpen={true}
-          onClose={() => setActiveModal(null)}
-          storeId={storeId as string}
-          onProductAdded={handleProductAdded}
-        />
-      )}
+{/* Add Product Modal */}
+{activeModal === 'addProduct' && (
+  <AddProductModal
+    isOpen={true}
+    onClose={() => setActiveModal(null)}
+    storeId={storeId as string}
+    onProductAdded={handleProductAdded}
+  />
+)}
 
-      {activeModal === 'categories' && (
-        <CategoriesModal
-          isOpen={true}
-          onClose={() => setActiveModal(null)}
-          storeId={storeId as string}
-        />
-      )}
+      {showLiveEditor && (
+  <LiveColorEditor
+    isOpen={true}
+    onClose={() => setShowLiveEditor(false)}
+    storeId={storeId as string}
+    onSave={handleSaveColors}
+  />
+)}
 
-      {activeModal === 'promotions' && (
-        <PromotionsModal
-          isOpen={true}
-          onClose={() => setActiveModal(null)}
-          storeId={storeId as string}
-        />
-      )}
+{/* Categories Modal */}
+{activeModal === 'categories' && (
+  <CategoriesModal
+    isOpen={true}
+    onClose={() => setActiveModal(null)}
+    storeId={storeId as string}
+  />
+)}
 
-      {activeModal === 'members' && (
-        <MembersModal
-          isOpen={true}
-          onClose={() => setActiveModal(null)}
-          storeId={storeId as string}
-        />
-      )}
-    </div>
-  );
+{/* Promotions Modal */}
+{activeModal === 'promotions' && (
+  <PromotionsModal
+    isOpen={true}
+    onClose={() => setActiveModal(null)}
+    storeId={storeId as string}
+  />
+)}
+{showLayoutModal && (
+  <LayoutModal
+    isOpen={true}
+    onClose={() => setShowLayoutModal(false)}
+    storeId={storeId as string}
+    onSave={handleSaveLayout}
+  />
+)}
+
+
+{/* Members Modal */}
+{activeModal === 'members' && (
+  <MembersModal
+    isOpen={true}
+    onClose={() => setActiveModal(null)}
+    storeId={storeId as string}
+  />
+)}
+</div>
+);
 }

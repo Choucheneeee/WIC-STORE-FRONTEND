@@ -7,7 +7,6 @@ export const SECTIONS = [
     actions: [
       { id: 'change-template', icon: '🖼️', label: 'Changer de thème', desc: 'Choisir un nouveau template' },
       { id: 'colors',          icon: '🎨', label: 'Couleurs',         desc: 'Palette primaire & secondaire' },
-      { id: 'fonts',           icon: '🔤', label: 'Typographie',      desc: 'Polices pour titres et texte' },
       { id: 'layout',          icon: '⬜', label: 'Mise en page',     desc: 'Afficher / masquer des sections' },
     ],
   },
