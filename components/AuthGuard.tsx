@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
+
 const rolePathMap: Record<string, string> = {
   '/adminwic': 'adminwic',
   '/adminstore': 'adminstore',
@@ -14,6 +15,21 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+
+   // Public admin login page
+  if (pathname === "/LoginAdminWic") {
+    return <>{children}</>;
+  }
+
+  if (loading) return <div className="flex justify-center items-center h-screen">Loading...</div>;
+  if (!user) {
+    if (pathname.startsWith("/admin")) {
+      window.location.href = "/LoginAdminWic";
+    } else {
+      window.location.href = "/login";
+    }
+    return null;
+  }
 
   useEffect(() => {
     if (loading) return;
@@ -55,3 +71,4 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
   return <>{children}</>;
 }
+
