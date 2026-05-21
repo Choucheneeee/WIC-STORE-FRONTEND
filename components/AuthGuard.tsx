@@ -22,14 +22,14 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   }
 
   if (loading) return <div className="flex justify-center items-center h-screen">Loading...</div>;
-  if (!user) {
-    if (pathname.startsWith("/admin")) {
-      window.location.href = "/LoginAdminWic";
-    } else {
-      window.location.href = "/login";
-    }
-    return null;
-  }
+  // if (!user) {
+  //   if (pathname.startsWith("/admin")) {
+  //     window.location.href = "/LoginAdminWic";
+  //   } else {
+  //     window.location.href = "/login";
+  //   }
+  //   return null;
+  // }
 
   useEffect(() => {
     if (loading) return;
