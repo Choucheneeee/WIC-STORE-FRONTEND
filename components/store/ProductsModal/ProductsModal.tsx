@@ -24,14 +24,15 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  
-  // Form state
+
+  // Form state for add/edit
   const [formData, setFormData] = useState({
     name: '',
     price: '',
     stock: '',
-    image: '',
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
@@ -41,10 +42,7 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
     if (isOpen) {
       fetchProducts();
     } else {
-      // Reset state when modal closes
-      setShowForm(false);
-      setEditingId(null);
-      setFormData({ name: '', price: '', stock: '', image: '' });
+      resetForm();
       setDeleteConfirm(null);
     }
   }, [isOpen]);
@@ -54,7 +52,8 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
     setError(null);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/stores/${storeId}/products`, {
+      // ✅ Correct API path
+      const res = await fetch(`/api/product/${storeId}/products`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error('Erreur lors du chargement des produits');
@@ -67,32 +66,48 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
     }
   };
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => setImagePreview(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({ name: '', price: '', stock: '' });
+    setImageFile(null);
+    setImagePreview(null);
+    setEditingId(null);
+    setShowForm(false);
+    setError(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setError(null);
     try {
       const token = localStorage.getItem('token');
-      const payload = {
-        name: formData.name,
-        price: parseFloat(formData.price),
-        stock: parseInt(formData.stock, 10),
-        image: formData.image || null,
-      };
+      const formDataToSend = new FormData();
+      formDataToSend.append('name', formData.name);
+      formDataToSend.append('price', formData.price);
+      formDataToSend.append('stock', formData.stock);
+      if (imageFile) formDataToSend.append('image', imageFile);
 
-      let url = `/api/stores/${storeId}/products`;
+      let url = `/api/product/${storeId}/products`;
       let method = 'POST';
       if (editingId) {
-        url = `/api/stores/${storeId}/products/${editingId}`;
+        url = `/api/product/${storeId}/products/${editingId}`;
         method = 'PUT';
       }
 
       const res = await fetch(url, {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
+        headers: { Authorization: `Bearer ${token}` },
+        body: formDataToSend,
       });
 
       if (!res.ok) {
@@ -100,7 +115,6 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
         throw new Error(errData.message || 'Erreur lors de la sauvegarde');
       }
 
-      // Refresh list and reset form
       await fetchProducts();
       resetForm();
     } catch (err: any) {
@@ -114,7 +128,7 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
     setSubmitting(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/stores/${storeId}/products/${id}`, {
+      const res = await fetch(`/api/product/${storeId}/products/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -128,25 +142,16 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
     }
   };
 
-  const resetForm = () => {
-    setFormData({ name: '', price: '', stock: '', image: '' });
-    setEditingId(null);
-    setShowForm(false);
-  };
-
   const startEdit = (product: Product) => {
     setFormData({
       name: product.name,
       price: product.price.toString(),
       stock: product.stock.toString(),
-      image: product.image || '',
     });
+    setImagePreview(product.image);
+    setImageFile(null);
     setEditingId(product.id);
     setShowForm(true);
-  };
-
-  const cancelForm = () => {
-    resetForm();
   };
 
   if (!isOpen) return null;
@@ -162,7 +167,6 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
         </div>
 
         <div className="modal-content">
-          {/* Error banner */}
           {error && (
             <div className="error-banner">
               <span>{error}</span>
@@ -170,7 +174,6 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
             </div>
           )}
 
-          {/* Add / Edit Form */}
           {showForm && (
             <div className="product-form-card">
               <h3>{editingId ? 'Modifier le produit' : 'Ajouter un produit'}</h3>
@@ -207,21 +210,17 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
                   </div>
                 </div>
                 <div className="form-group">
-                  <label>URL de l'image</label>
-                  <input
-                    type="url"
-                    value={formData.image}
-                    onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                    placeholder="https://example.com/image.jpg"
-                  />
-                  {formData.image && (
+                  <label>Image</label>
+                  <input type="file" accept="image/*" onChange={handleImageChange} />
+                  {imagePreview && (
                     <div className="image-preview">
-                      <img src={formData.image} alt="Aperçu" />
+                      <img src={imagePreview} alt="Aperçu" />
+                      <button type="button" onClick={() => { setImageFile(null); setImagePreview(null); }}>✕</button>
                     </div>
                   )}
                 </div>
                 <div className="form-actions">
-                  <button type="button" className="btn-cancel" onClick={cancelForm}>
+                  <button type="button" className="btn-cancel" onClick={resetForm}>
                     Annuler
                   </button>
                   <button type="submit" className="btn-confirm" disabled={submitting}>
@@ -233,28 +232,17 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
             </div>
           )}
 
-          {/* Add Product Button (if form hidden) */}
           {!showForm && (
             <button className="add-product-btn" onClick={() => setShowForm(true)}>
               <Plus size={18} /> Ajouter un produit
             </button>
           )}
 
-          {/* Product List */}
           {loading ? (
-            <div className="products-skeleton">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="skeleton-product-card">
-                  <div className="skeleton-img" />
-                  <div className="skeleton-text" />
-                  <div className="skeleton-text short" />
-                </div>
-              ))}
-            </div>
+            <div className="products-skeleton">Loading...</div>
           ) : products.length === 0 ? (
             <div className="empty-state">
               <p>Aucun produit pour le moment.</p>
-              <p className="empty-hint">Cliquez sur "Ajouter un produit" pour commencer.</p>
             </div>
           ) : (
             <div className="products-grid">
@@ -297,9 +285,7 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
         </div>
 
         <div className="modal-actions">
-          <button className="btn-cancel" onClick={onClose}>
-            Fermer
-          </button>
+          <button className="btn-cancel" onClick={onClose}>Fermer</button>
         </div>
       </div>
       <style>{`

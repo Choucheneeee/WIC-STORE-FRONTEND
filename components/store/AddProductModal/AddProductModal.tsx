@@ -11,6 +11,7 @@ interface AddProductModalProps {
   onProductAdded?: () => void; // optional callback to refresh list if needed
 }
 
+
 export default function AddProductModal({ isOpen, onClose, storeId, onProductAdded }: AddProductModalProps) {
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -20,6 +21,7 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const BACKEND_URL = process.env.BACKEND_URL || 'http://node_app:9876';
 
   if (!isOpen) return null;
 
@@ -56,31 +58,34 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
       formData.append('name', name);
       formData.append('price', price);
       formData.append('stock', stock);
+      formData.append('storeId', storeId);
       if (imageFile) formData.append('image', imageFile);
 
-      const res = await fetch(`/api/stores/${storeId}/products`, {
+
+      const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://node_app:9876';
+
+      const res = await fetch(`${BACKEND_URL}/api/product/${storeId}/products`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
         },
-        body: formData, // multipart/form-data
-      });
+        body: formData,   //  send FormData, not JSON
+    });
 
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.message || 'Erreur lors de la création');
-      }
-
-      // Success
-      resetForm();
-      onProductAdded?.(); // notify parent to refresh list if needed
-      onClose();
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    if (!res.ok) {
+      const errData = await res.json();
+      throw new Error(errData.message || 'Erreur lors de la création');
     }
-  };
+
+    resetForm();
+    onProductAdded?.();
+    onClose();
+  } catch (err: any) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -174,7 +179,7 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
                   </div>
                 )}
               </div>
-              <p className="field-hint">Formats acceptés: JPG, PNG, GIF (max 5MB)</p>
+              <p className="field-hint">Formats acceptéssssssss: JPG, PNG, GIF (max 5MB)</p>
             </div>
 
             <div className="form-actions">
@@ -189,12 +194,7 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
           </form>
         </div>
       </div>
-    </div>
-  );
-}
-
-
-<style>{`
+      <style>{`
 /* Add Product Modal specific styles */
 .add-product-modal .modal-container {
   max-width: 650px;
@@ -280,3 +280,9 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
 }
 
 `}</style>
+    </div>
+    
+  );
+}
+
+

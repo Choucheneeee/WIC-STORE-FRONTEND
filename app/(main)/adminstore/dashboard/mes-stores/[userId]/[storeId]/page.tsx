@@ -121,7 +121,7 @@ useEffect(() => {
       try {
         const token = localStorage.getItem('token');
         if (!token) {
-          router.push('/login');
+          // router.push('/login');
           return;
         }
 
@@ -131,7 +131,7 @@ useEffect(() => {
 
         if (response.status === 401) {
           localStorage.removeItem('token');
-          router.push('/login');
+          // router.push('/login');
           return;
         }
 
@@ -168,7 +168,7 @@ const handleApplyTemplate = async (templateId: string) => {
   try {
     const token = localStorage.getItem('token');
     if (!token) {
-      router.push('/login');
+      // router.push('/login');
       return;
     }
 
