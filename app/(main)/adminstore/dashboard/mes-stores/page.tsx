@@ -123,7 +123,7 @@ export default function MesStoresPage() {
       try {
         const token = localStorage.getItem('token');
         if (!token) {
-          router.push('/login');
+          // router.push('/login');
           return;
         }
 
@@ -133,7 +133,7 @@ export default function MesStoresPage() {
 
         if (response.status === 401) {
           localStorage.removeItem('token');
-          router.push('/login');
+          // router.push('/login');
           return;
         }
 
@@ -176,7 +176,7 @@ export default function MesStoresPage() {
   const handleManage = (storeId: number) => {
     const userId = getUserIdFromToken();
     if (!userId) {
-      router.push('/login');
+      // router.push('/login');
       return;
     }
     router.push(`/adminstore/dashboard/mes-stores/${userId}/${storeId}`);
