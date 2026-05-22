@@ -1,17 +1,22 @@
-/* app/globals.css */
 @import "tailwindcss";
 @import "@fortawesome/fontawesome-free/css/all.min.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --gold: #c8a96e;
-  --ink: #0f0f0f;
+/* Hard reset – kill all margins and paddings */
+html, body, #__next, #root {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 100vh;
+}
+
+body {
+  background-color: #F8FAFC;
+  color: #334155;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 @layer components {
   .card {
-    @apply bg-white rounded-2xl shadow-sm border border-gray-100 transition-all duration-300 hover:shadow-md;
+    @apply bg-white rounded-xl border border-gray-100 shadow-sm transition-all duration-200 hover:shadow-md;
   }
   .btn-primary {
     @apply bg-[#1A4D8C] text-white px-4 py-2 rounded-xl font-medium transition-all hover:bg-[#143D70] hover:shadow-lg;
@@ -19,11 +24,4 @@
   .btn-accent {
     @apply bg-[#FF6B6B] text-white px-4 py-2 rounded-xl font-medium transition-all hover:bg-[#E85555] hover:shadow-lg;
   }
-}
-
-
-body {
-  background: var(--background);
-  color:var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }

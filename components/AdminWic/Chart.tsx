@@ -1,13 +1,5 @@
 "use client";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 const data = [
   { name: "Jan", stores: 4, admins: 3 },
@@ -20,19 +12,24 @@ const data = [
 
 export default function Chart() {
   return (
-    <div className="card p-6">
-      <h3 className="text-lg font-bold text-[#1A4D8C] mb-4">Growth Overview</h3>
-      <div className="h-80">
+    <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
+      <h3 className="text-md font-semibold text-[#1A4D8C] mb-4">Growth Overview</h3>
+      <div className="w-full h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis dataKey="name" tick={{ fill: "#334155" }} />
-            <YAxis tick={{ fill: "#334155" }} />
+            <XAxis dataKey="name" tick={{ fontSize: 12 }} stroke="#334155" />
+            <YAxis tick={{ fontSize: 12 }} stroke="#334155" />
             <Tooltip
-              contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}
+              contentStyle={{
+                borderRadius: "10px",
+                border: "none",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+                fontSize: "12px",
+              }}
             />
-            <Bar dataKey="stores" fill="#1A4D8C" radius={[8, 8, 0, 0]} />
-            <Bar dataKey="admins" fill="#FF6B6B" radius={[8, 8, 0, 0]} />
+            <Bar dataKey="stores" fill="#1A4D8C" radius={[6, 6, 0, 0]} barSize={40} />
+            <Bar dataKey="admins" fill="#FF6B6B" radius={[6, 6, 0, 0]} barSize={40} />
           </BarChart>
         </ResponsiveContainer>
       </div>
