@@ -41,31 +41,25 @@ export default function LoginPage() {
         <div className="absolute w-72 h-72 bg-blue-500/20 rounded-full blur-3xl top-10 left-10"></div>
         <div className="absolute w-96 h-96 bg-red-500/20 rounded-full blur-3xl bottom-10 right-10"></div>
 
-        <div className="relative z-10 text-center">
-          
-          {/* Logo */}
-          <div className="bg-white/10 backdrop-blur-md p-8 rounded-3xl border border-white/20 shadow-2xl">
-            <Image
-              src="/logo-wicstore.png"
-              alt="WIC-STORE"
-              width={500}
-              height={250}
-              className="mx-auto object-contain"
-              priority
-            />
-          </div>
+        <div className="relative z-10 flex flex-col items-center text-center">
 
-          <h1 className="mt-8 text-5xl font-extrabold text-white tracking-wide">
-            WIC-STORE
-          </h1>
+  {/* Logo */}
+  <img
+    src="/logo-wicstore.jpg"
+    alt="WIC-STORE"
+    className="w-[420px] object-contain mb-6"
+  />
 
-          <p className="mt-4 text-lg text-blue-100 max-w-md mx-auto leading-relaxed">
-            Plateforme E-Commerce Universelle moderne pour gérer
-            vos magasins, commandes et utilisateurs facilement.
-          </p>
-        </div>
-      </div>
+  <h1 className="text-5xl font-extrabold text-white tracking-wide">
+    WIC-STORE
+  </h1>
 
+  <p className="mt-4 text-lg text-blue-100 max-w-md leading-relaxed">
+    Plateforme E-Commerce Universelle moderne pour gérer
+    vos magasins, commandes et utilisateurs facilement.
+  </p>
+</div>
+</div>
       {/* Right Side */}
       <div className="flex w-full lg:w-1/2 justify-center items-center p-6">
         <form
@@ -73,24 +67,7 @@ export default function LoginPage() {
           className="w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-10 border border-white/20"
         >
           
-          {/* Mobile logo */}
-          <div className="flex justify-center mb-6 lg:hidden">
-            <Image
-              src="/logo-wicstore.jpg"
-              alt="WIC-STORE"
-              width={220}
-              height={100}
-              className="object-contain"
-            />
-          </div>
-
-          <h2 className="text-3xl font-bold text-center text-[#0F172A] mb-2">
-            Bienvenue
-          </h2>
-
-          <p className="text-center text-gray-500 mb-8">
-            Connectez-vous à votre espace WIC-STORE
-          </p>
+         
 
           {/* Email */}
           <div className="relative mb-5">
