@@ -5,7 +5,7 @@ import StatsCards from "@/components/AdminWic/StatsCards";
 import Chart from "@/components/AdminWic/Chart";
 import StoreAdminsTable from "@/components/AdminWic/StoreAdminTable";
 import StoresTable from "@/components/AdminWic/StoresTable";
-import NotificationsList from "@/components/AdminWic/NotificationsDropdown";
+
 
 export default function DashboardPage() {
   const searchParams = useSearchParams();
@@ -30,7 +30,7 @@ export default function DashboardPage() {
       )}
       {tab === "admins" && <StoreAdminsTable />}
       {tab === "stores" && <StoresTable />}
-      {tab === "notifications" && <NotificationsList />}
+      
     </div>
   );
 }

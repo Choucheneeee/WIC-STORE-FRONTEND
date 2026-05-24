@@ -16,7 +16,6 @@ const navItems = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { name: "Store Admins", href: "/admin/dashboard?tab=admins", icon: Users },
   { name: "Stores", href: "/admin/dashboard?tab=stores", icon: Store },
-  { name: "Notifications", href: "/admin/dashboard?tab=notifications", icon: Bell },
   { name: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
