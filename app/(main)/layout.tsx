@@ -3,20 +3,35 @@
 import { usePathname } from 'next/navigation';
 import Sidebar from '@/components/sidebar/page';
 
-export default function MainLayout({ children }: { children: React.ReactNode }) {
+export default function MainLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
 
-  // Routes où la sidebar ne doit pas s'afficher
+  // Pages sans sidebar
   const noSidebarPatterns = [
-    /^\/adminstore\/dashboard\/mes-stores\/[^/]+\/[^/]+$/, // /mes-stores/:userId/:storeId
+    /^\/adminstore\/dashboard\/mes-stores\/[^/]+\/[^/]+$/,
   ];
 
-  const shouldShowSidebar = !noSidebarPatterns.some((pattern) => pattern.test(pathname));
+  const shouldShowSidebar = !noSidebarPatterns.some((pattern) =>
+    pattern.test(pathname)
+  );
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-gradient-to-br from-[#0F172A] via-[#1E3A5F] to-[#2563EB]">
+      
+      {/* Sidebar */}
       {shouldShowSidebar && <Sidebar />}
-      <main className={`flex-1 ${!shouldShowSidebar ? 'w-full' : ''}`}>
+
+      {/* Main content */}
+      <main
+        className={`
+          min-h-screen transition-all duration-300
+          ${shouldShowSidebar ? 'ml-[290px]' : 'w-full'}
+        `}
+      >
         {children}
       </main>
     </div>
