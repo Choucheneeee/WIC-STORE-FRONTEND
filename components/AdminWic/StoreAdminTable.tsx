@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Shield, ShieldOff, Mail, Trash2 } from "lucide-react";
+import AddAdminModal from "./AddAdminModal";
 
 const initialAdmins = [
   { id: 1, name: "John Doe", email: "john@wicstore.com", store: "Fashion Hub", status: "active", grantedAt: "2025-01-10" },
@@ -10,7 +11,17 @@ const initialAdmins = [
 
 export default function StoreAdminsTable() {
   const [admins, setAdmins] = useState(initialAdmins);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
+  const refreshAdmins = async () => {
+    // fetch fresh data from API
+    const token = localStorage.getItem("token");
+    const res = await fetch("/api/admin/store-admins", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    setAdmins(data);
+  };
   const toggleStatus = (id: number) => {
     setAdmins(admins.map(admin =>
       admin.id === id ? { ...admin, status: admin.status === "active" ? "inactive" : "active" } : admin
@@ -27,7 +38,8 @@ export default function StoreAdminsTable() {
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-3 border-b border-gray-100 flex justify-between items-center flex-wrap gap-2">
         <h3 className="text-md font-semibold text-[#1A4D8C]">Store Admins</h3>
-        <button className="bg-[#1A4D8C] text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-opacity-90 transition shadow-sm">
+        <button className="bg-[#1A4D8C] text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-opacity-90 transition shadow-sm" onClick={() => setIsAddModalOpen(true)}>
+          
           + Add Admin
         </button>
       </div>
@@ -75,6 +87,11 @@ export default function StoreAdminsTable() {
           </tbody>
         </table>
       </div>
+      <AddAdminModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onAdminAdded={refreshAdmins}
+      />
     </div>
   );
 }

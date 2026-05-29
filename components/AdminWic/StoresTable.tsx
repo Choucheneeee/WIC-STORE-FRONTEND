@@ -2,6 +2,7 @@
 "use client";
 import { useState } from "react";
 import { Store, Eye, Edit, Trash2 } from "lucide-react";
+import CreateStoreModal from "./CreateStoreModal";
 
 const initialStores = [
   { id: 1, name: "Fashion Hub", admin: "John Doe", products: 124, status: "active", created: "2025-01-10" },
@@ -11,6 +12,7 @@ const initialStores = [
 
 export default function StoresTable() {
   const [stores, setStores] = useState(initialStores);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const deleteStore = (id: number) => {
     if (confirm("Delete this store permanently? This will also remove all associated products and admins.")) {
@@ -18,11 +20,20 @@ export default function StoresTable() {
     }
   };
 
+  const refreshStores = async () => {
+    const token = localStorage.getItem("token");
+    const res = await fetch("/api/admin/stores", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    setStores(data);
+  };
+
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-3 border-b border-gray-100 flex justify-between items-center flex-wrap gap-2">
         <h3 className="text-md font-semibold text-[#1A4D8C]">Stores</h3>
-        <button className="bg-[#1A4D8C] text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-opacity-90 transition shadow-sm">
+        <button className="bg-[#1A4D8C] text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-opacity-90 transition shadow-sm" onClick={() => setIsCreateModalOpen(true)}>
           + Create Store
         </button>
       </div>
@@ -67,6 +78,11 @@ export default function StoresTable() {
           </tbody>
         </table>
       </div>
+      <CreateStoreModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onStoreCreated={refreshStores}
+      />
     </div>
   );
 }
