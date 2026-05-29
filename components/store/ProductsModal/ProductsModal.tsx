@@ -65,6 +65,14 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
       setLoading(false);
     }
   };
+  const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3100';
+
+
+  
+const getImageUrl = (path: string | null): string | undefined => {
+  if (!path) return undefined;
+  return `${BACKEND_URL}${path}`;
+};
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -143,16 +151,12 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
   };
 
   const startEdit = (product: Product) => {
-    setFormData({
-      name: product.name,
-      price: product.price.toString(),
-      stock: product.stock.toString(),
-    });
-    setImagePreview(product.image);
-    setImageFile(null);
-    setEditingId(product.id);
-    setShowForm(true);
-  };
+  setFormData({ name: product.name, price: product.price.toString(), stock: product.stock.toString() });
+  setImagePreview(getImageUrl(product.image) ?? null); // convert undefined → null
+  setImageFile(null);
+  setEditingId(product.id);
+  setShowForm(true);
+};
 
   if (!isOpen) return null;
 
@@ -250,13 +254,13 @@ export default function ProductsModal({ isOpen, onClose, storeId }: ProductsModa
                 <div key={product.id} className="product-card">
                   {product.image && (
                     <div className="product-image">
-                      <img src={product.image} alt={product.name} />
+                      <img src={getImageUrl(product.image  )} alt={product.name} />
                     </div>
                   )}
                   <div className="product-info">
                     <h4>{product.name}</h4>
                     <div className="product-meta">
-                      <span className="price">{product.price.toFixed(2)} TND</span>
+                      <span className="price">{product.price} TND</span>
                       <span className={`stock ${product.stock <= 0 ? 'out' : product.stock < 5 ? 'low' : ''}`}>
                         Stock: {product.stock}
                       </span>

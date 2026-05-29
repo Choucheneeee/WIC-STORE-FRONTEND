@@ -1,3 +1,4 @@
+// components/AdminWic/StatsCards.tsx
 import { Store, Users, Package, TrendingUp } from "lucide-react";
 
 const stats = [
@@ -9,18 +10,21 @@ const stats = [
 
 export default function StatsCards() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
       {stats.map((stat) => (
-        <div key={stat.title} className="card p-6 hover:-translate-y-1">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-sm text-[#334155]/60">{stat.title}</p>
-              <h3 className="text-2xl font-bold text-[#1A4D8C] mt-1">{stat.value}</h3>
-              <span className="text-xs text-green-600 mt-2 inline-block">{stat.change}</span>
-            </div>
-            <div className={`p-3 rounded-xl ${stat.color}`}>
-              <stat.icon className="h-6 w-6" />
-            </div>
+        <div
+          key={stat.title}
+          className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm hover:shadow-md transition-all duration-200 flex justify-between items-start"
+        >
+          <div>
+            <p className="text-sm text-[#334155]/60">{stat.title}</p>
+            <p className="text-2xl font-bold text-[#1A4D8C] mt-1">{stat.value}</p>
+            <span className="inline-block text-xs text-green-600 mt-2 bg-green-50 px-2 py-0.5 rounded-full">
+              {stat.change}
+            </span>
+          </div>
+          <div className={`p-3 rounded-xl ${stat.color}`}>
+            <stat.icon className="h-6 w-6" />
           </div>
         </div>
       ))}
