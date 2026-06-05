@@ -1,19 +1,20 @@
-import { AuthProvider } from '@/context/AuthContext';
-import AuthGuard from '@/components/AuthGuard';
-import './globals.css';
+import { AuthProvider } from "@/context/AuthContext";
+import AuthGuard from "@/components/AuthGuard";
+import "./globals.css";
 
 export const metadata = {
-  title: 'WIC-STORE',
-  description: 'Créez votre site professionnel',
+  title: "WIC-STORE",
+  description: "Creez votre site professionnel",
   icons: {
-    // ...
+    // Add your favicon here if needed
   },
   other: {
-    'link:stylesheet': [
-      'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css',
+    "link:stylesheet": [
+      "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css",
     ],
   },
 };
+
 export default function RootLayout({
   children,
 }: {
@@ -23,11 +24,7 @@ export default function RootLayout({
     <html lang="en">
       <body suppressHydrationWarning>
         <AuthProvider>
-          <AuthGuard>
-           
-              {children}
-          
-          </AuthGuard>
+          <AuthGuard>{children}</AuthGuard>
         </AuthProvider>
       </body>
     </html>

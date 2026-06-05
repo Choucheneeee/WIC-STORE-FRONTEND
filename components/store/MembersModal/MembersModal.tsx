@@ -1,46 +1,79 @@
-// components/store/MembersModal/MembersModal.tsx
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { X, Plus } from 'lucide-react';
-import MemberCard from './MemberCard';
-import MemberForm from './MemberForm';
-import MemberPreview from './MemberPreview';
+import { useEffect, useState } from "react";
+import { X, Plus } from "lucide-react";
+import MemberCard from "./MemberCard";
+import MemberForm from "./MemberForm";
+import MemberPreview from "./MemberPreview";
 
-
+const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3100";
 
 interface MembersModalProps {
   isOpen: boolean;
   onClose: () => void;
   storeId: string;
-  initialData?: {
-    id?: number;
-    name: string;
-    email: string;
-    role: string;
-    initialData?: any;
-  };
 }
 
 export interface Member {
   id: number;
+  user_id: number;
   name: string;
   email: string;
-  role: 'admin' | 'editor' | 'viewer';
+  role: "admin" | "editor" | "viewer";
+  user_type: string;
   phone?: string;
-  status: 'active' | 'inactive';
+  status: "active" | "inactive";
   created_at?: string;
 }
 
 export default function MembersModal({ isOpen, onClose, storeId }: MembersModalProps) {
   const [members, setMembers] = useState<Member[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<'list' | 'form' | 'preview'>('list');
+  const [success, setSuccess] = useState<string | null>(null);
+  const [view, setView] = useState<"list" | "form" | "preview">("list");
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  
+
+  const reset = () => {
+    setView("list");
+    setSelectedMember(null);
+    setEditingMember(null);
+    setError(null);
+    setSuccess(null);
+  };
+
+  const fetchMembers = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        throw new Error("Authentication required");
+      }
+
+      const res = await fetch(`${API_URL}/api/stores/${storeId}/members`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || "Failed to load members");
+      }
+
+      const data = await res.json();
+      setMembers(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unknown error");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -48,116 +81,163 @@ export default function MembersModal({ isOpen, onClose, storeId }: MembersModalP
     } else {
       reset();
     }
-  }, [isOpen]);
+  }, [isOpen, storeId]);
 
-  const fetchMembers = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/stores/${storeId}/members`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error('Erreur lors du chargement des membres');
-      const data = await res.json();
-      setMembers(Array.isArray(data) ? data : []);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSubmit = async (data: any) => {
+  // Send invitation by email
+  const handleInvite = async (data: { email: string; role: Member["role"] }) => {
     setSubmitting(true);
-    try {
-      const token = localStorage.getItem('token');
-      const url = editingMember
-        ? `/api/stores/${storeId}/members/${editingMember.id}`
-        : `/api/stores/${storeId}/members`;
-      const method = editingMember ? 'PUT' : 'POST';
+    setError(null);
+    setSuccess(null);
 
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(data),
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        throw new Error("Authentication required");
+      }
+
+      const payload = {
+        email: data.email.trim().toLowerCase(),
+        role: data.role,
+      };
+
+      const res = await fetch(`${API_URL}/api/stores/${storeId}/members/invite`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error('Erreur lors de la sauvegarde');
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        throw new Error(result.message || "Failed to send invitation");
+      }
+
+      setSuccess("Invitation sent successfully!");
       await fetchMembers();
-      setView('list');
+      setView("list");
       setEditingMember(null);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
       setSubmitting(false);
     }
   };
 
+  // Delete member
   const handleDelete = async (id: number) => {
-    if (!confirm('Supprimer ce membre ?')) return;
+    if (!confirm("Are you sure you want to remove this member?")) return;
+
     setSubmitting(true);
+    setError(null);
+
     try {
-      const token = localStorage.getItem('token');
-      await fetch(`/api/stores/${storeId}/members/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+      const token = localStorage.getItem("token");
+      if (!token) {
+        throw new Error("Authentication required");
+      }
+
+      const res = await fetch(`${API_URL}/api/stores/${storeId}/members/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || "Failed to delete member");
+      }
+
+      setSuccess("Member removed successfully");
       await fetchMembers();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const reset = () => {
-    setView('list');
-    setSelectedMember(null);
-    setEditingMember(null);
-    setError(null);
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-container members-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2>Gestion des membres</h2>
-          <button className="modal-close" onClick={onClose}><X size={24} /></button>
+    <div
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b">
+          <h2 className="text-xl font-semibold text-gray-900">
+            {view === "list" && "Team Members"}
+            {view === "form" && (editingMember ? "Edit Member" : "Invite Member")}
+            {view === "preview" && "Member Details"}
+          </h2>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            <X size={24} />
+          </button>
         </div>
 
-        <div className="modal-content">
+        {/* Content */}
+        <div className="p-6 overflow-y-auto max-h-[60vh]">
           {error && (
-            <div className="error-banner">
-              <span>{error}</span>
-              <button onClick={() => setError(null)}>✕</button>
+            <div className="bg-red-50 border border-red-200 rounded-md p-3 mb-4">
+              <p className="text-sm text-red-700">{error}</p>
             </div>
           )}
 
-          {view === 'list' && (
+          {success && (
+            <div className="bg-green-50 border border-green-200 rounded-md p-3 mb-4">
+              <p className="text-sm text-green-700">{success}</p>
+            </div>
+          )}
+
+          {view === "list" && (
             <>
-              <button className="add-member-btn" onClick={() => { setEditingMember(null); setView('form'); }}>
-                <Plus size={18} /> Ajouter un membre
+              <button
+                onClick={() => {
+                  setEditingMember(null);
+                  setView("form");
+                }}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors mb-4"
+              >
+                <Plus size={18} />
+                Invite Member
               </button>
+
               {loading ? (
-                <div className="members-skeleton">
-                  {[1,2,3].map(i => <div key={i} className="skeleton-member-card" />)}
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                  <p className="mt-2 text-gray-500">Loading members...</p>
                 </div>
               ) : members.length === 0 ? (
-                <div className="empty-state">
-                  <p>Aucun membre.</p>
-                  <p className="empty-hint">Cliquez sur "Ajouter un membre" pour commencer.</p>
+                <div className="text-center py-8 text-gray-500">
+                  <p>No members yet.</p>
+                  <p className="text-sm mt-1">Invite team members to collaborate.</p>
                 </div>
               ) : (
-                <div className="members-list">
-                  {members.map(member => (
+                <div className="space-y-3">
+                  {members.map((member) => (
                     <MemberCard
                       key={member.id}
                       member={member}
-                      onEdit={() => { setEditingMember(member); setView('form'); }}
+                      onEdit={() => {
+                        setEditingMember(member);
+                        setView("form");
+                      }}
                       onDelete={() => handleDelete(member.id)}
-                      onPreview={() => { setSelectedMember(member); setView('preview'); }}
+                      onPreview={() => {
+                        setSelectedMember(member);
+                        setView("preview");
+                      }}
                     />
                   ))}
                 </div>
@@ -165,319 +245,40 @@ export default function MembersModal({ isOpen, onClose, storeId }: MembersModalP
             </>
           )}
 
-          {view === 'form' && (
+          {view === "form" && (
             <MemberForm
               initialData={editingMember}
-              onSubmit={handleSubmit}
-              onCancel={() => setView('list')}
+              onSubmit={handleInvite}
+              onCancel={() => {
+                setView("list");
+                setEditingMember(null);
+              }}
               submitting={submitting}
             />
           )}
 
-          {view === 'preview' && selectedMember && (
+          {view === "preview" && selectedMember && (
             <MemberPreview
               member={selectedMember}
-              onBack={() => setView('list')}
-              onEdit={() => { setEditingMember(selectedMember); setView('form'); }}
+              onBack={() => setView("list")}
+              onEdit={() => {
+                setEditingMember(selectedMember);
+                setView("form");
+              }}
             />
           )}
         </div>
 
-        <div className="modal-actions">
-          <button className="btn-cancel" onClick={onClose}>Fermer</button>
+        {/* Footer */}
+        <div className="p-6 border-t bg-gray-50">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+          >
+            Close
+          </button>
         </div>
       </div>
-      <style>{`
-/* Members Modal specific styles */
-.members-modal .modal-container {
-  max-width: 800px;
-  width: 90vw;
-  height: auto;
-  max-height: 85vh;
-}
-
-.add-member-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: #1A4D8C;
-  color: white;
-  border: none;
-  border-radius: 40px;
-  padding: 0.6rem 1.2rem;
-  font-weight: 600;
-  font-size: 0.85rem;
-  cursor: pointer;
-  margin-bottom: 1.5rem;
-}
-.add-member-btn:hover {
-  background: #0e3a6b;
-}
-  .modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-container {
-  background: white;
-  border-radius: 24px;
-  width: 90%;
-  max-width: 800px;
-  max-height: 85vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 35px rgba(0,0,0,0.2);
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.modal-close {
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.modal-content {
-  padding: 1.5rem;
-}
-
-.modal-actions {
-  padding: 1rem 1.5rem;
-  border-top: 1px solid #e2e8f0;
-  text-align: right;
-}
-
-.btn-cancel {
-  background: #f1f5f9;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 40px;
-  cursor: pointer;
-}
-
-.member-card {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 1rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  cursor: pointer;
-  transition: all 0.2s;
-  margin-bottom: 0.75rem;
-}
-.member-card:hover {
-  border-color: #1A4D8C;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-}
-.member-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #1A4D8C, #2563A8);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 1.2rem;
-  flex-shrink: 0;
-}
-.member-info {
-  flex: 1;
-}
-.member-info h4 {
-  font-size: 0.95rem;
-  font-weight: 700;
-  margin-bottom: 0.2rem;
-}
-.member-details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  font-size: 0.7rem;
-  color: #64748b;
-}
-.member-details span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-}
-.member-status {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 0.2rem 0.6rem;
-  border-radius: 20px;
-  margin-top: 0.25rem;
-}
-.member-status.active {
-  background: #dcfce7;
-  color: #15803d;
-}
-.member-status.inactive {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-.member-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-.member-preview .member-avatar-large {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #1A4D8C, #2563A8);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  font-weight: bold;
-  margin: 0 auto 1rem;
-}
-.members-skeleton .skeleton-member-card {
-  background: #f1f5f9;
-  border-radius: 16px;
-  height: 80px;
-  margin-bottom: 0.75rem;
-  animation: pulse 1.5s infinite;
-}
-  /* MemberForm styles */
-.member-form {
-  margin-top: 1rem;
-}
-.member-form .form-group {
-  margin-bottom: 1rem;
-}
-.member-form .form-group label {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 600;
-  margin-bottom: 0.3rem;
-  color: #334155;
-}
-.member-form .form-group input,
-.member-form .form-group select {
-  width: 100%;
-  padding: 0.6rem 0.8rem;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
-  font-family: inherit;
-  font-size: 0.9rem;
-  transition: all 0.2s;
-}
-.member-form .form-group input:focus,
-.member-form .form-group select:focus {
-  outline: none;
-  border-color: #1A4D8C;
-  box-shadow: 0 0 0 3px rgba(26,77,140,0.1);
-}
-.member-form .form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-.member-form .form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 1.2rem;
-}
-.btn-confirm {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: #1A4D8C;
-  color: white;
-  border: none;
-  border-radius: 40px;
-  padding: 0.6rem 1.2rem;
-  font-weight: 600;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.btn-confirm:hover:not(:disabled) {
-  background: #0e3a6b;
-  transform: translateY(-1px);
-}
-.btn-confirm:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.spin {
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* MemberPreview styles */
-.preview-container {
-  background: white;
-  border-radius: 20px;
-  padding: 1.5rem;
-}
-.preview-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-}
-.btn-back-to-list, .btn-edit {
-  background: #f1f5f9;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 40px;
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.btn-back-to-list:hover, .btn-edit:hover {
-  background: #e2e8f0;
-}
-.btn-edit {
-  background: #1A4D8C;
-  color: white;
-}
-.btn-edit:hover {
-  background: #0e3a6b;
-}
-.preview-content {
-  text-align: center;
-}
-.preview-details {
-  margin-top: 1.5rem;
-  text-align: left;
-  background: #f8fafc;
-  padding: 1rem;
-  border-radius: 16px;
-}
-.preview-details p {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.75rem 0;
-  font-size: 0.9rem;
-}
-  `}</style>
     </div>
   );
 }
-

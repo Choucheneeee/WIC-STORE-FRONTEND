@@ -1,57 +1,93 @@
-'use client';
+"use client";
 
-import { useAuth } from '@/context/AuthContext';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useAuth } from "@/context/AuthContext";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 
-const rolePathMap: Record<string, string> = {
-  '/adminwic': 'adminwic',
-  '/adminstore': 'adminstore',
-  '/employee': 'employee',
+// Map URL prefixes to the user_type required to access them
+const PROTECTED_ROUTES: Record<string, string[]> = {
+  "/adminwic": ["adminwic"],
+  "/adminstore": ["adminstore"],
+  "/employee": ["store_employee"],
 };
 
-export default function AuthGuard({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+// Public pages that don't require authentication
+const PUBLIC_PATHS = [
+  "/",
+  "/login",
+  "/register",
+  "/LoginAdminWic",
+  "/forgot-password",
+];
+
+// Public sub-paths (prefixes)
+const PUBLIC_PREFIXES = ["/employee/register", "/employee/login"];
+
+export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
     if (loading) return;
+    if (!pathname) return;
 
-    // Public pages
-    const publicPaths = ['/login', '/register', '/LoginAdminWic'];
+    // 1. Check if current page is public
+    const isPublicPage =
+      PUBLIC_PATHS.includes(pathname) ||
+      PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
-    if (publicPaths.includes(pathname)) {
+    if (isPublicPage) {
+      // If user is already logged in and tries to access public page,
+      // redirect them to their dashboard instead
       if (user) {
-        router.push(`/${user.user_type}/dashboard`);
+        if (user.user_type === "adminwic") {
+          router.replace("/adminwic/dashboard/mes-stores");
+        } else if (user.user_type === "adminstore") {
+          router.replace("/adminstore/dashboard/mes-stores");
+        } else if (user.user_type === "store_employee") {
+          router.replace("/employee/dashboard");
+        }
       }
       return;
     }
 
-    // Protected routes
-    const isProtected =
-      Object.keys(rolePathMap).some((prefix) =>
-        pathname.startsWith(prefix)
-      ) || pathname.startsWith('/profile');
+    // 2. Check if current page is a protected route
+    const matchedPrefix = Object.keys(PROTECTED_ROUTES).find((prefix) =>
+      pathname.startsWith(prefix)
+    );
 
-    if (isProtected) {
+    if (matchedPrefix) {
+      // Protected route - must be logged in
       if (!user) {
-        router.push('/login');
+        router.replace("/login");
         return;
       }
 
-      for (const [prefix, role] of Object.entries(rolePathMap)) {
-        if (
-          pathname.startsWith(prefix) &&
-          user.user_type !== role
-        ) {
-          router.push(`/${user.user_type}/dashboard`);
-          return;
+      // Check if user's type matches the required type for this route
+      const allowedTypes = PROTECTED_ROUTES[matchedPrefix];
+      if (!allowedTypes.includes(user.user_type)) {
+        // User is logged in but doesn't have access to this section
+        // Redirect to their own dashboard
+        if (user.user_type === "adminwic") {
+          router.replace("/adminwic/dashboard/mes-stores");
+        } else if (user.user_type === "adminstore") {
+          router.replace("/adminstore/dashboard/mes-stores");
+        } else if (user.user_type === "store_employee") {
+          router.replace("/employee/dashboard");
+        } else {
+          router.replace("/");
         }
+        return;
+      }
+    }
+
+    // 3. If not public and not a known protected route, still require auth
+    // (for any other routes under /profile, /settings, etc.)
+    if (!matchedPrefix && !isPublicPage) {
+      if (!user) {
+        router.replace("/login");
+        return;
       }
     }
   }, [user, loading, pathname, router]);
@@ -59,7 +95,10 @@ export default function AuthGuard({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen">
-        Loading...
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
       </div>
     );
   }
