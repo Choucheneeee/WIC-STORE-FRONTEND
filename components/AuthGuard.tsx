@@ -3,13 +3,7 @@
 import { useAuth } from '@/context/AuthContext';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-
-
-const rolePathMap: Record<string, string> = {
-  '/adminwic': 'adminwic',
-  '/adminstore': 'adminstore',
-  '/employee': 'employee',
-};
+import { checkPathAccess } from '@/lib/auth';
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -21,40 +15,21 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  if (loading) return <div className="flex justify-center items-center h-screen">Loading...</div>;
-  // if (!user) {
-  //   if (pathname.startsWith("/admin")) {
-  //     window.location.href = "/LoginAdminWic";
-  //   } else {
-  //     window.location.href = "/login";
-  //   }
-  //   return null;
-  // }
-
   useEffect(() => {
     if (loading) return;
 
-    // Check if the current path requires authentication
-    const isProtected = Object.keys(rolePathMap).some(prefix =>
-      pathname.startsWith(prefix)
-    ) || pathname.startsWith('/profile');
+    const access = checkPathAccess(pathname, user?.user_type);
 
-    if (isProtected) {
+    if (access.isProtected) {
       if (!user) {
         // Not logged in → redirect to login
         router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
         return;
       }
 
-      // Check role‑specific access
-      for (const [prefix, requiredType] of Object.entries(rolePathMap)) {
-        if (pathname.startsWith(prefix)) {
-          if (user.user_type !== requiredType) {
-            // Wrong role → redirect to their own dashboard
-            router.push(`/${user.user_type}/dashboard`);
-          }
-          break;
-        }
+      if (!access.allowed && access.redirectUrl) {
+        // Wrong role → redirect to their own dashboard
+        router.push(access.redirectUrl);
       }
     }
 
