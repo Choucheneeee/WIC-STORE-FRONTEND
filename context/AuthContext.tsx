@@ -64,12 +64,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('user', JSON.stringify(userFromResponse));
     localStorage.setItem('token', data.token);
 
-    // Redirect to role‑specific dashboard
-    console.log('User type on login:', userFromResponse.user_type); // ← add this
-     if (userFromResponse.user_type === 'adminstore') {
-      router.push('/adminstore/dashboard/mes-stores');
-    }
-    router.push(`/${userFromResponse.user_type}/dashboard/mes-stores`);
+    // Redirect to the correct dashboard based on user_type.
+    // Explicit map — every user_type points to a page that is confirmed to exist.
+    const DASHBOARD_ROUTES: Record<string, string> = {
+      adminstore: '/adminstore/dashboard/mes-stores',
+      superadmin: '/admin/dashboard',
+    };
+
+    const destination = DASHBOARD_ROUTES[userFromResponse.user_type]
+      ?? '/adminstore/dashboard/mes-stores'; // safe fallback for any unknown type
+
+    router.push(destination);
   };
 
   const register = async (userData: any) => {
