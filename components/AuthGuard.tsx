@@ -21,7 +21,11 @@ const PUBLIC_PATHS = [
 ];
 
 // Public sub-paths (prefixes)
-const PUBLIC_PREFIXES = ["/employee/register", "/employee/login"];
+const PUBLIC_PREFIXES = [
+  "/employee/register",
+  "/employee/login",
+  "/store",          // public storefront — no auth required
+];
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -38,9 +42,10 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
       PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
     if (isPublicPage) {
-      // If user is already logged in and tries to access public page,
-      // redirect them to their dashboard instead
-      if (user) {
+      // /store/* is public for everyone — authenticated users can view their
+      // own storefront without being bounced back to the dashboard.
+      const isStorefront = pathname.startsWith('/store');
+      if (user && !isStorefront) {
         if (user.user_type === "adminwic") {
           router.replace("/adminwic/dashboard/mes-stores");
         } else if (user.user_type === "adminstore") {

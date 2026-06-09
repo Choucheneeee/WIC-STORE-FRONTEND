@@ -778,6 +778,7 @@ const handleApplyTemplate = async (templateId: string) => {
         onTogglePublish={() => setIsPublished(p => !p)}
         onMobileNavToggle={() => setMobileNav(o => !o)}
         mounted={mounted}
+        hasTemplate={!!currentTemplateId}
       />
 
       <div className="body-row">
@@ -811,7 +812,12 @@ const handleApplyTemplate = async (templateId: string) => {
               else if (actionId === 'layout') setShowLayoutModal(true);
             }}
           />
-          <PublishBanner isPublished={isPublished} onTogglePublish={() => setIsPublished(p => !p)} />
+          <PublishBanner
+            isPublished={isPublished}
+            onTogglePublish={() => setIsPublished(p => !p)}
+            storeId={storeId as string}
+            hasTemplate={!!currentTemplateId}
+          />
 </main>
 </div>
 
