@@ -67,178 +67,247 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="p-6 bg-[#F8FAFC] min-h-screen">
-      <h1 className="text-3xl font-bold text-[#1A4D8C] mb-6">Mon Profil</h1>
+  <div className="min-h-screen bg-gradient-to-br from-[#0F172A] via-[#1E3A5F] to-[#2563EB] p-6">
 
-      {/* Message de notification */}
-      {message.text && (
-        <div className={`mb-4 p-3 rounded-lg ${message.type === 'success' ? 'bg-green-100 text-green-800 border border-green-300' : 'bg-red-100 text-[#FF6B6B] border border-red-300'}`}>
-          {message.text}
-        </div>
-      )}
+    {/* Title */}
+    <div className="mb-8">
+      <h1 className="text-4xl font-extrabold text-white">
+        Mon Profil
+      </h1>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Colonne principale : Informations personnelles */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Carte informations personnelles */}
-          <div className="bg-white rounded-xl shadow p-6">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-semibold text-[#1A4D8C]">Informations personnelles</h2>
-              {!isEditing ? (
-                <button
-                  onClick={() => setIsEditing(true)}
-                  className="flex items-center gap-2 text-[#1A4D8C] hover:text-blue-700 transition"
-                >
-                  <FaEdit /> Modifier
-                </button>
-              ) : (
-                <button
-                  onClick={() => {
-                    setIsEditing(false);
-                    setFormData(user);
-                  }}
-                  className="text-gray-500 hover:text-gray-700 transition"
-                >
-                  Annuler
-                </button>
-              )}
-            </div>
+      <p className="text-blue-100 mt-2">
+        Gérez vos informations personnelles et votre sécurité.
+      </p>
+    </div>
+
+    {/* Message */}
+    {message.text && (
+      <div
+        className={`mb-6 p-4 rounded-2xl backdrop-blur-md border shadow-lg ${
+          message.type === "success"
+            ? "bg-green-500/20 text-green-100 border-green-300/30"
+            : "bg-red-500/20 text-red-100 border-red-300/30"
+        }`}
+      >
+        {message.text}
+      </div>
+    )}
+
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      {/* LEFT */}
+      <div className="lg:col-span-2">
+        <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl shadow-2xl p-8">
+
+          <div className="flex justify-between items-center mb-8">
+            <h2 className="text-2xl font-bold text-white">
+              Informations personnelles
+            </h2>
 
             {!isEditing ? (
-              // Affichage des informations
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
-                  <HiOutlineUser className="text-[#1A4D8C] text-xl" />
-                  <div>
-                    <p className="text-sm text-[#334155]">Nom complet</p>
-                    <p className="font-medium">{user.prenom} {user.nom}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
-                  <HiOutlineMail className="text-[#1A4D8C] text-xl" />
-                  <div>
-                    <p className="text-sm text-[#334155]">Email</p>
-                    <p className="font-medium">{user.email}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <HiOutlinePhone className="text-[#1A4D8C] text-xl" />
-                  <div>
-                    <p className="text-sm text-[#334155]">Téléphone</p>
-                    <p className="font-medium">{user.telephone}</p>
-                  </div>
-                </div>
-              </div>
+              <button
+                onClick={() => setIsEditing(true)}
+                className="flex items-center gap-2 text-blue-100 hover:text-white transition"
+              >
+                <FaEdit />
+                Modifier
+              </button>
             ) : (
-              // Formulaire d'édition
-              <form onSubmit={handleSaveInfo} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm text-[#334155] mb-1">Prénom</label>
-                    <input
-                      type="text"
-                      name="prenom"
-                      value={formData.prenom}
-                      onChange={handleInputChange}
-                      className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-[#1A4D8C] outline-none"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm text-[#334155] mb-1">Nom</label>
-                    <input
-                      type="text"
-                      name="nom"
-                      value={formData.nom}
-                      onChange={handleInputChange}
-                      className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-[#1A4D8C] outline-none"
-                      required
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm text-[#334155] mb-1">Email</label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-[#1A4D8C] outline-none"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm text-[#334155] mb-1">Téléphone</label>
-                  <input
-                    type="tel"
-                    name="telephone"
-                    value={formData.telephone}
-                    onChange={handleInputChange}
-                    className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-[#1A4D8C] outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="flex items-center gap-2 bg-[#1A4D8C] text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition"
-                >
-                  <FaSave /> Enregistrer
-                </button>
-              </form>
+              <button
+                onClick={() => {
+                  setIsEditing(false);
+                  setFormData(user);
+                }}
+                className="text-red-200 hover:text-red-100 transition"
+              >
+                Annuler
+              </button>
             )}
           </div>
-        </div>
 
-        {/* Colonne latérale : Changer mot de passe */}
-        <div className="lg:col-span-1">
-          <div className="bg-white rounded-xl shadow p-6">
-            <h2 className="text-xl font-semibold text-[#1A4D8C] mb-4">Changer le mot de passe</h2>
-            <form onSubmit={handleSavePassword} className="space-y-4">
-              <div className="relative">
-                <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
+          {!isEditing ? (
+            <div className="space-y-6">
+
+              <div className="flex items-center gap-4 bg-white/5 rounded-2xl p-4 border border-white/10">
+                <HiOutlineUser className="text-3xl text-blue-200" />
+
+                <div>
+                  <p className="text-sm text-blue-100">
+                    Nom complet
+                  </p>
+
+                  <p className="text-white text-lg font-semibold">
+                    {user.prenom} {user.nom}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 bg-white/5 rounded-2xl p-4 border border-white/10">
+                <HiOutlineMail className="text-3xl text-blue-200" />
+
+                <div>
+                  <p className="text-sm text-blue-100">
+                    Email
+                  </p>
+
+                  <p className="text-white text-lg font-semibold">
+                    {user.email}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 bg-white/5 rounded-2xl p-4 border border-white/10">
+                <HiOutlinePhone className="text-3xl text-blue-200" />
+
+                <div>
+                  <p className="text-sm text-blue-100">
+                    Téléphone
+                  </p>
+
+                  <p className="text-white text-lg font-semibold">
+                    {user.telephone}
+                  </p>
+                </div>
+              </div>
+
+            </div>
+          ) : (
+            <form onSubmit={handleSaveInfo} className="space-y-5">
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                <div>
+                  <label className="block text-blue-100 mb-2">
+                    Prénom
+                  </label>
+
+                  <input
+                    type="text"
+                    name="prenom"
+                    value={formData.prenom}
+                    onChange={handleInputChange}
+                    className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-gray-300 focus:ring-4 focus:ring-blue-300/30 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-blue-100 mb-2">
+                    Nom
+                  </label>
+
+                  <input
+                    type="text"
+                    name="nom"
+                    value={formData.nom}
+                    onChange={handleInputChange}
+                    className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-gray-300 focus:ring-4 focus:ring-blue-300/30 outline-none"
+                  />
+                </div>
+
+              </div>
+
+              <div>
+                <label className="block text-blue-100 mb-2">
+                  Email
+                </label>
+
                 <input
-                  type="password"
-                  name="currentPassword"
-                  placeholder="Mot de passe actuel"
-                  value={passwordData.currentPassword}
-                  onChange={handlePasswordChange}
-                  className="pl-10 w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-[#1A4D8C] outline-none"
-                  required
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-gray-300 focus:ring-4 focus:ring-blue-300/30 outline-none"
                 />
               </div>
-              <div className="relative">
-                <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
+
+              <div>
+                <label className="block text-blue-100 mb-2">
+                  Téléphone
+                </label>
+
                 <input
-                  type="password"
-                  name="newPassword"
-                  placeholder="Nouveau mot de passe"
-                  value={passwordData.newPassword}
-                  onChange={handlePasswordChange}
-                  className="pl-10 w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-[#1A4D8C] outline-none"
-                  required
+                  type="tel"
+                  name="telephone"
+                  value={formData.telephone}
+                  onChange={handleInputChange}
+                  className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder:text-gray-300 focus:ring-4 focus:ring-blue-300/30 outline-none"
                 />
               </div>
-              <div className="relative">
-                <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  placeholder="Confirmer le nouveau"
-                  value={passwordData.confirmPassword}
-                  onChange={handlePasswordChange}
-                  className="pl-10 w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-[#1A4D8C] outline-none"
-                  required
-                />
-              </div>
+
               <button
                 type="submit"
-                className="w-full bg-[#FF6B6B] text-white py-2 rounded-lg hover:bg-red-400 transition"
+                className="flex items-center gap-2 bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:scale-[1.02] transition"
               >
-                Mettre à jour
+                <FaSave />
+                Enregistrer
               </button>
+
             </form>
-          </div>
+          )}
         </div>
       </div>
+
+      {/* RIGHT */}
+      <div>
+        <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl shadow-2xl p-8">
+
+          <h2 className="text-2xl font-bold text-white mb-6">
+            Changer le mot de passe
+          </h2>
+
+          <form onSubmit={handleSavePassword} className="space-y-5">
+
+            <div className="relative">
+              <HiOutlineLockClosed className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-100" />
+
+              <input
+                type="password"
+                name="currentPassword"
+                placeholder="Mot de passe actuel"
+                value={passwordData.currentPassword}
+                onChange={handlePasswordChange}
+                className="w-full pl-12 pr-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-gray-300 focus:ring-4 focus:ring-blue-300/30 outline-none"
+              />
+            </div>
+
+            <div className="relative">
+              <HiOutlineLockClosed className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-100" />
+
+              <input
+                type="password"
+                name="newPassword"
+                placeholder="Nouveau mot de passe"
+                value={passwordData.newPassword}
+                onChange={handlePasswordChange}
+                className="w-full pl-12 pr-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-gray-300 focus:ring-4 focus:ring-blue-300/30 outline-none"
+              />
+            </div>
+
+            <div className="relative">
+              <HiOutlineLockClosed className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-100" />
+
+              <input
+                type="password"
+                name="confirmPassword"
+                placeholder="Confirmer le mot de passe"
+                value={passwordData.confirmPassword}
+                onChange={handlePasswordChange}
+                className="w-full pl-12 pr-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-gray-300 focus:ring-4 focus:ring-blue-300/30 outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-gradient-to-r from-[#FF6B6B] to-red-500 text-white py-3 rounded-xl font-semibold shadow-lg hover:scale-[1.02] transition"
+            >
+              Mettre à jour
+            </button>
+
+          </form>
+        </div>
+      </div>
+
     </div>
-  );
+  </div>
+ );
 }

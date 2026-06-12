@@ -5,7 +5,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { checkPathAccess } from '@/lib/auth';
 
-export default function AuthGuard({ children }: { children: React.ReactNode }) {
+export default function AuthGuard({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
@@ -22,8 +26,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
     if (access.isProtected) {
       if (!user) {
-        // Not logged in → redirect to login
-        router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+        router.push('/login');
         return;
       }
 
@@ -32,18 +35,15 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
         router.push(access.redirectUrl);
       }
     }
-
-    // If user is logged in and tries to access login/register, redirect to dashboard
-    const authPaths = ['/login', '/register'];
-    if (user && authPaths.some(path => pathname.startsWith(path))) {
-      router.push(`/${user.user_type}/dashboard`);
-    }
   }, [user, loading, pathname, router]);
 
   if (loading) {
-    return <div>Loading...</div>; // Or a spinner
+    return (
+      <div className="flex items-center justify-center h-screen">
+        Loading...
+      </div>
+    );
   }
 
   return <>{children}</>;
 }
-

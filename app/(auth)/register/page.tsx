@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -70,22 +72,49 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
-      {/* Left side - Image */}
-      <div
-        className="hidden md:flex w-1/2 bg-cover bg-center"
-        style={{ backgroundImage: "url('/login-bg.jpg')" }}
-      ></div>
+    <div className="min-h-screen flex bg-gradient-to-br from-[#0F172A] via-[#1E3A5F] to-[#2563EB]">
+      
+      {/* LEFT SIDE */}
+      <div className="hidden lg:flex w-1/2 items-center justify-center p-10 relative overflow-hidden">
+        
+        {/* Blur effects */}
+        <div className="absolute w-72 h-72 bg-blue-500/20 rounded-full blur-3xl top-10 left-10"></div>
+        <div className="absolute w-96 h-96 bg-red-500/20 rounded-full blur-3xl bottom-10 right-10"></div>
 
-      {/* Right side - Form */}
-      <div className="flex w-full md:w-1/2 justify-center items-center">
+        <div className="relative z-10 flex flex-col items-center text-center">
+
+  {/* Logo */}
+  <img
+    src="/logo-wicstore.jpg"
+    alt="WIC-STORE"
+    className="w-[420px] object-contain mb-6"
+  />
+
+  <h1 className="text-5xl font-extrabold text-white tracking-wide">
+    WIC-STORE
+  </h1>
+
+  <p className="mt-4 text-lg text-blue-100 max-w-md leading-relaxed">
+    Plateforme E-Commerce Universelle moderne pour gérer
+    vos magasins, commandes et utilisateurs facilement.
+  </p>
+</div>
+</div>
+      {/* RIGHT SIDE */}
+      <div className="flex w-full lg:w-1/2 justify-center items-center p-6">
+        
         <form
           onSubmit={handleSubmit}
-          className="bg-white p-10 rounded-xl shadow-lg w-full max-w-md space-y-5"
+          className="w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-8 border border-white/20"
         >
-          <h2 className="text-2xl font-bold text-center text-[#334155]">
-            Créer un compte
-          </h2>
+          
+        
+          {/* Nom */}
+          <div className="relative mb-4">
+            <HiOutlineUser
+              className="absolute top-1/2 left-4 -translate-y-1/2 text-gray-400"
+              size={22}
+            />
 
           {/* Nom */}
           <div className="relative">
@@ -95,19 +124,23 @@ export default function RegisterPage() {
               placeholder="Nom"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
+              className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-300 focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 outline-none transition text-gray-700"
             />
           </div>
 
           {/* Prénom */}
-          <div className="relative">
-            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
+          <div className="relative mb-4">
+            <HiOutlineUser
+              className="absolute top-1/2 left-4 -translate-y-1/2 text-gray-400"
+              size={22}
+            />
+
             <input
               type="text"
               placeholder="Prénom"
               value={prenom}
               onChange={(e) => setPrenom(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
+              className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-300 focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 outline-none transition text-gray-700"
             />
           </div>
 
@@ -124,14 +157,18 @@ export default function RegisterPage() {
           </div>
 
           {/* Email */}
-          <div className="relative">
-            <HiOutlineMail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
+          <div className="relative mb-4">
+            <HiOutlineMail
+              className="absolute top-1/2 left-4 -translate-y-1/2 text-gray-400"
+              size={22}
+            />
+
             <input
               type="email"
-              placeholder="Email"
+              placeholder="Adresse email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
+              className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-300 focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 outline-none transition text-gray-700"
             />
           </div>
 
@@ -143,7 +180,7 @@ export default function RegisterPage() {
               placeholder="Mot de passe"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
+              className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-300 focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 outline-none transition text-gray-700"
             />
           </div>
 
@@ -152,15 +189,25 @@ export default function RegisterPage() {
             <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="password"
-              placeholder="Confirmer mot de passe"
+              placeholder="Confirmer le mot de passe"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
+              className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-300 focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 outline-none transition text-gray-700"
             />
           </div>
 
+          {/* Error */}
           {error && (
-            <p className="text-[#FF6B6B] text-sm text-center">{error}</p>
+            <div className="bg-red-100 text-red-600 text-sm text-center py-3 rounded-xl mb-4">
+              {error}
+            </div>
+          )}
+
+          {/* Success */}
+          {success && (
+            <div className="bg-green-100 text-green-600 text-sm text-center py-3 rounded-xl mb-4">
+              {success}
+            </div>
           )}
 
           {/* Submit */}
