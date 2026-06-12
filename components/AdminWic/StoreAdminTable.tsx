@@ -1,36 +1,110 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Shield, ShieldOff, Mail, Trash2 } from "lucide-react";
+import AddAdminModal from "./AddAdminModal";
 
-const initialAdmins = [
-  { id: 1, name: "John Doe", email: "john@wicstore.com", store: "Fashion Hub", status: "active", grantedAt: "2025-01-10" },
-  { id: 2, name: "Jane Smith", email: "jane@wicstore.com", store: "Tech World", status: "active", grantedAt: "2025-01-15" },
-  { id: 3, name: "Mike Johnson", email: "mike@wicstore.com", store: "Home & Living", status: "inactive", grantedAt: "2025-02-01" },
-];
+// ─── Shape mirrors backend getAdmins response ─────────────────────────────────
+interface AdminRow {
+  id: number;
+  name: string | null;
+  email: string;
+  store: string;
+  status: string;
+  grantedAt: string;
+  image: string | null;
+}
+
+// ─── Skeleton row ─────────────────────────────────────────────────────────────
+function SkeletonRow() {
+  return (
+    <tr className="animate-pulse">
+      {[...Array(6)].map((_, i) => (
+        <td key={i} className="px-5 py-3">
+          <div className="h-3 bg-gray-200 rounded w-full" />
+        </td>
+      ))}
+    </tr>
+  );
+}
 
 export default function StoreAdminsTable() {
-  const [admins, setAdmins] = useState(initialAdmins);
+  const [admins, setAdmins] = useState<AdminRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  const fetchAdmins = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setError('Not authenticated');
+        return;
+      }
+
+      const res = await fetch('/api/admin/store-admins', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.message || data.error || 'Failed to load admins');
+        return;
+      }
+
+      setAdmins(Array.isArray(data) ? data : []);
+    } catch {
+      setError('Could not reach the server');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load on mount
+  useEffect(() => {
+    fetchAdmins();
+  }, []);
 
   const toggleStatus = (id: number) => {
-    setAdmins(admins.map(admin =>
-      admin.id === id ? { ...admin, status: admin.status === "active" ? "inactive" : "active" } : admin
-    ));
+    // Optimistic toggle — a PATCH API can be wired in a future sprint
+    setAdmins((prev) =>
+      prev.map((a) =>
+        a.id === id ? { ...a, status: a.status === 'active' ? 'inactive' : 'active' } : a
+      )
+    );
   };
 
   const deleteAdmin = (id: number) => {
-    if (confirm("Remove this store admin permanently?")) {
-      setAdmins(admins.filter(admin => admin.id !== id));
+    if (confirm('Remove this store admin permanently?')) {
+      // Optimistic removal — a DELETE API can be wired in a future sprint
+      setAdmins((prev) => prev.filter((a) => a.id !== id));
     }
   };
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      {/* Header */}
       <div className="px-5 py-3 border-b border-gray-100 flex justify-between items-center flex-wrap gap-2">
         <h3 className="text-md font-semibold text-[#1A4D8C]">Store Admins</h3>
-        <button className="bg-[#1A4D8C] text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-opacity-90 transition shadow-sm">
+        <button
+          className="bg-[#1A4D8C] text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-opacity-90 transition shadow-sm"
+          onClick={() => setIsAddModalOpen(true)}
+        >
           + Add Admin
         </button>
       </div>
+
+      {/* Error banner */}
+      {error && !loading && (
+        <div className="px-5 py-3 text-sm text-red-600 bg-red-50 border-b border-red-100">
+          {error}
+        </div>
+      )}
+
+      {/* Table */}
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead className="bg-gray-50 text-[#334155]">
@@ -44,14 +118,27 @@ export default function StoreAdminsTable() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {admins.map((admin) => (
+            {/* Loading skeletons */}
+            {loading && [0, 1, 2].map((i) => <SkeletonRow key={i} />)}
+
+            {/* Empty state */}
+            {!loading && !error && admins.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-5 py-10 text-center text-sm text-gray-400">
+                  No store admins found
+                </td>
+              </tr>
+            )}
+
+            {/* Real data */}
+            {!loading && admins.map((admin) => (
               <tr key={admin.id} className="hover:bg-gray-50 transition">
-                <td className="px-5 py-3 whitespace-nowrap font-medium">{admin.name}</td>
+                <td className="px-5 py-3 whitespace-nowrap font-medium">{admin.name ?? '—'}</td>
                 <td className="px-5 py-3 whitespace-nowrap">{admin.email}</td>
                 <td className="px-5 py-3 whitespace-nowrap">{admin.store}</td>
                 <td className="px-5 py-3 whitespace-nowrap">
                   <span className={`px-2 py-1 text-xs rounded-full font-medium ${
-                    admin.status === "active" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                    admin.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                   }`}>
                     {admin.status}
                   </span>
@@ -59,13 +146,23 @@ export default function StoreAdminsTable() {
                 <td className="px-5 py-3 whitespace-nowrap">{admin.grantedAt}</td>
                 <td className="px-5 py-3 whitespace-nowrap">
                   <div className="flex gap-2">
-                    <button onClick={() => toggleStatus(admin.id)} className="p-1 rounded-md hover:bg-gray-100" title={admin.status === "active" ? "Revoke" : "Grant"}>
-                      {admin.status === "active" ? <ShieldOff className="h-4 w-4 text-[#FF6B6B]" /> : <Shield className="h-4 w-4 text-[#1A4D8C]" />}
+                    <button
+                      onClick={() => toggleStatus(admin.id)}
+                      className="p-1 rounded-md hover:bg-gray-100"
+                      title={admin.status === 'active' ? 'Revoke' : 'Grant'}
+                    >
+                      {admin.status === 'active'
+                        ? <ShieldOff className="h-4 w-4 text-[#FF6B6B]" />
+                        : <Shield className="h-4 w-4 text-[#1A4D8C]" />}
                     </button>
                     <button className="p-1 rounded-md hover:bg-gray-100" title="Email">
                       <Mail className="h-4 w-4 text-gray-500" />
                     </button>
-                    <button onClick={() => deleteAdmin(admin.id)} className="p-1 rounded-md hover:bg-gray-100" title="Delete">
+                    <button
+                      onClick={() => deleteAdmin(admin.id)}
+                      className="p-1 rounded-md hover:bg-gray-100"
+                      title="Delete"
+                    >
                       <Trash2 className="h-4 w-4 text-red-500" />
                     </button>
                   </div>
@@ -75,6 +172,12 @@ export default function StoreAdminsTable() {
           </tbody>
         </table>
       </div>
+
+      <AddAdminModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onAdminAdded={fetchAdmins}
+      />
     </div>
   );
 }

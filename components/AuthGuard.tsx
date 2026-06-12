@@ -3,12 +3,7 @@
 import { useAuth } from '@/context/AuthContext';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-
-const rolePathMap: Record<string, string> = {
-  '/adminwic': 'adminwic',
-  '/adminstore': 'adminstore',
-  '/employee': 'employee',
-};
+import { checkPathAccess } from '@/lib/auth';
 
 export default function AuthGuard({
   children,
@@ -19,39 +14,25 @@ export default function AuthGuard({
   const pathname = usePathname();
   const router = useRouter();
 
+   // Public admin login page
+  if (pathname === "/LoginAdminWic") {
+    return <>{children}</>;
+  }
+
   useEffect(() => {
     if (loading) return;
 
-    // Public pages
-    const publicPaths = ['/login', '/register', '/LoginAdminWic'];
+    const access = checkPathAccess(pathname, user?.user_type);
 
-    if (publicPaths.includes(pathname)) {
-      if (user) {
-        router.push(`/${user.user_type}/dashboard`);
-      }
-      return;
-    }
-
-    // Protected routes
-    const isProtected =
-      Object.keys(rolePathMap).some((prefix) =>
-        pathname.startsWith(prefix)
-      ) || pathname.startsWith('/profile');
-
-    if (isProtected) {
+    if (access.isProtected) {
       if (!user) {
         router.push('/login');
         return;
       }
 
-      for (const [prefix, role] of Object.entries(rolePathMap)) {
-        if (
-          pathname.startsWith(prefix) &&
-          user.user_type !== role
-        ) {
-          router.push(`/${user.user_type}/dashboard`);
-          return;
-        }
+      if (!access.allowed && access.redirectUrl) {
+        // Wrong role → redirect to their own dashboard
+        router.push(access.redirectUrl);
       }
     }
   }, [user, loading, pathname, router]);

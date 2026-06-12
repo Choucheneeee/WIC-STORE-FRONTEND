@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   HiOutlineMail,
   HiOutlineLockClosed,
@@ -11,29 +12,22 @@ import {
 } from "react-icons/hi";
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [prenom, setPrenom] = useState("");
-  const [tel, setTel] = useState("");
+  const [phone, setPhone] = useState("");   // renamed from tel → phone (internal state only)
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     setError("");
-    setSuccess("");
 
-    if (
-      !name ||
-      !prenom ||
-      !tel ||
-      !email ||
-      !password ||
-      !confirmPassword
-    ) {
+    // Validation
+    if (!name || !prenom || !phone || !email || !password || !confirmPassword) {
       setError("Veuillez remplir tous les champs");
       return;
     }
@@ -43,37 +37,37 @@ export default function RegisterPage() {
       return;
     }
 
+    if (password.length < 6) {
+      setError("Le mot de passe doit contenir au moins 6 caractères");
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          name,
-          prenom,
-          tel,
-          email,
-          password,
-        }),
+        // The proxy at /api/auth/register reads "tel" and maps it to "phone"
+        // for the backend. We keep the key "tel" here so the proxy mapping
+        // continues to work without any proxy changes.
+        body: JSON.stringify({ name, prenom, tel: phone, email, password }),
       });
 
+      const data = await res.json();
+
       if (!res.ok) {
-        setError("Une erreur est survenue. Veuillez réessayer.");
+        setError(data.error || data.message || "Une erreur est survenue. Veuillez réessayer.");
         return;
       }
 
-      setSuccess("Compte créé avec succès !");
-      
-      setName("");
-      setPrenom("");
-      setTel("");
-      setEmail("");
-      setPassword("");
-      setConfirmPassword("");
-
+      // Registration successful — redirect to login with success indicator
+      router.push("/login?registered=true");
     } catch (err) {
       setError("Une erreur est survenue. Veuillez réessayer.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -122,6 +116,9 @@ export default function RegisterPage() {
               size={22}
             />
 
+          {/* Nom */}
+          <div className="relative">
+            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="text"
               placeholder="Nom"
@@ -148,18 +145,14 @@ export default function RegisterPage() {
           </div>
 
           {/* Téléphone */}
-          <div className="relative mb-4">
-            <HiOutlinePhone
-              className="absolute top-1/2 left-4 -translate-y-1/2 text-gray-400"
-              size={22}
-            />
-
+          <div className="relative">
+            <HiOutlinePhone className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="tel"
               placeholder="Numéro de téléphone"
-              value={tel}
-              onChange={(e) => setTel(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-300 focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 outline-none transition text-gray-700"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
             />
           </div>
 
@@ -179,13 +172,9 @@ export default function RegisterPage() {
             />
           </div>
 
-          {/* Password */}
-          <div className="relative mb-4">
-            <HiOutlineLockClosed
-              className="absolute top-1/2 left-4 -translate-y-1/2 text-gray-400"
-              size={22}
-            />
-
+          {/* Mot de passe */}
+          <div className="relative">
+            <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="password"
               placeholder="Mot de passe"
@@ -195,13 +184,9 @@ export default function RegisterPage() {
             />
           </div>
 
-          {/* Confirm Password */}
-          <div className="relative mb-5">
-            <HiOutlineLockClosed
-              className="absolute top-1/2 left-4 -translate-y-1/2 text-gray-400"
-              size={22}
-            />
-
+          {/* Confirmer mot de passe */}
+          <div className="relative">
+            <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="password"
               placeholder="Confirmer le mot de passe"
@@ -228,25 +213,19 @@ export default function RegisterPage() {
           {/* Submit */}
           <button
             type="submit"
-            className="w-full bg-gradient-to-r from-[#1D4ED8] to-[#2563EB] text-white py-3 rounded-xl font-semibold shadow-lg hover:scale-[1.02] hover:shadow-blue-500/30 transition duration-300"
+            disabled={loading}
+            className="w-full bg-[#1A4D8C] text-white py-3 rounded-lg font-semibold
+                       hover:bg-blue-800 hover:scale-105 transform transition
+                       disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100"
           >
-            S'inscrire
+            {loading ? "Inscription en cours..." : "S'inscrire"}
           </button>
 
-          {/* Login Link */}
-          <p className="text-center text-gray-500 text-sm mt-6">
-            Vous avez déjà un compte ?{" "}
-            <Link
-              href="/login"
-              className="text-[#2563EB] font-semibold hover:underline"
-            >
+          <p className="text-center text-sm text-[#334155]">
+            Déjà un compte ?{" "}
+            <a href="/login" className="text-[#1A4D8C] cursor-pointer hover:underline">
               Se connecter
-            </Link>
-          </p>
-
-          {/* Footer */}
-          <p className="text-center text-gray-400 text-xs mt-8">
-            © 2026 WIC-STORE - Tous droits réservés
+            </a>
           </p>
         </form>
       </div>
