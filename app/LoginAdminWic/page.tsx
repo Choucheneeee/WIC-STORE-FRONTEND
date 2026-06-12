@@ -9,15 +9,30 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [error, setError] = useState("");
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Replace with your actual API call
-    setTimeout(() => {
-      localStorage.setItem("token", "admin-token");
+    setError("");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || data.message || "Identifiants invalides");
+      }
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
       router.push("/admin/dashboard");
+    } catch (err: any) {
+      setError(err.message || "Une erreur est survenue");
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -55,6 +70,7 @@ export default function AdminLoginPage() {
               />
             </div>
           </div>
+          {error && <p className="text-red-500 text-sm text-center font-medium">{error}</p>}
           <button
             type="submit"
             disabled={loading}

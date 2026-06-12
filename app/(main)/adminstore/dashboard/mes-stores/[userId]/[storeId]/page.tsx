@@ -20,6 +20,7 @@ import { DesignSettings } from '@/context/DesignContext';
 import ColorsModal from '@/components/store/ColorsModal/ColorsModal';
 import LiveColorEditor from '@/components/store/LiveColorEditor/LiveColorEditor';
 import LayoutModal from '@/components/store/LayoutModal/LayoutModal';
+import SubdomainModal from '@/components/store/SubdomainModal/SubdomainModal';
 
 export default function StoreDetailPage() {
   const params = useParams();
@@ -42,6 +43,7 @@ export default function StoreDetailPage() {
   const [showColorsModal, setShowColorsModal] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 const [showLayoutModal, setShowLayoutModal] = useState(false);
+const [showSubdomainModal, setShowSubdomainModal] = useState(false);
 
 
 
@@ -818,6 +820,7 @@ const handleApplyTemplate = async (templateId: string) => {
               else if (actionId === 'list-members') setActiveModal('members');
               else if (actionId === 'add-member') setActiveModal('members');
               else if (actionId === 'layout') setShowLayoutModal(true);
+              else if (actionId === 'subdomain') setShowSubdomainModal(true);
             }}
           />
           <PublishBanner
@@ -900,6 +903,15 @@ const handleApplyTemplate = async (templateId: string) => {
   <MembersModal
     isOpen={true}
     onClose={() => setActiveModal(null)}
+    storeId={storeId as string}
+  />
+)}
+
+{/* Subdomain Modal */}
+{showSubdomainModal && (
+  <SubdomainModal
+    isOpen={true}
+    onClose={() => setShowSubdomainModal(false)}
     storeId={storeId as string}
   />
 )}

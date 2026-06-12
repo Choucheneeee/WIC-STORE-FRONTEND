@@ -32,6 +32,11 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
 
+   // Public admin login page
+  if (pathname === "/LoginAdminWic") {
+    return <>{children}</>;
+  }
+
   useEffect(() => {
     if (loading) return;
     if (!pathname) return;
