@@ -1,3 +1,4 @@
+// app/admin/layout.tsx
 "use client";
 import { useState, useEffect } from "react";
 import Sidebar from "@/components/AdminWic/Sidebar";
@@ -30,15 +31,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       )}
 
       {/* Sidebar */}
-      <div className={`fixed top-0 left-0 h-full bg-white shadow-xl z-50 transition-transform duration-300 transform ${
-        sidebarOpen ? "translate-x-0" : "-translate-x-full"
-      } lg:translate-x-0 lg:static lg:shadow-none w-64`}>
+      <div
+        className={`fixed top-0 left-0 h-screen bg-white shadow-xl z-50 transition-transform duration-300 transform ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        } lg:translate-x-0 w-64`}
+      >
         <Sidebar onClose={() => setSidebarOpen(false)} />
       </div>
 
-      {/* Main content */}
-      <div className="lg:ml-64 pt-16 lg:pt-0">
-        <main className="p-6 lg:p-8">{children}</main>
+      {/* Main content – NO TOP PADDING */}
+      <div className="lg:ml-64 min-h-screen">
+          <main className="px-4 py-6 md:px-6 lg:px-8">
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -64,7 +64,7 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
 
       const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://node_app:9876';
 
-      const res = await fetch(`${BACKEND_URL}/api/product/${storeId}/products`, {
+      const res = await fetch(`/api/product/add`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
