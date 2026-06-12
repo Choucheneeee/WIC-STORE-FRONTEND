@@ -178,6 +178,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!res.ok) throw new Error(data.error || data.message || "Registration failed");
 
+    // Guard: token must be present — never store "undefined" in localStorage
+    if (!data.token || typeof data.token !== "string") {
+      throw new Error("Registration succeeded but no token was returned. Please log in.");
+    }
+
     const userFromResponse: User = {
       id: data.user.id,
       email: data.user.email,

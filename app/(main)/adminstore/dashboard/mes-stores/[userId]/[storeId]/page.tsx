@@ -71,6 +71,14 @@ const handleSaveLayout = async (newJsonConfig: any) => {
     if (res.ok) {
       const data = await res.json();
       setCurrentTemplateId(data.templateId || null);
+      // color_config comes from TempStore, not the Store model
+      // data.design is stored as { designSettings: {...} } in color_config
+      if (data.design?.designSettings) {
+        setColorConfig(data.design.designSettings);
+      } else if (data.design && typeof data.design === 'object') {
+        // fallback: design IS the designSettings object
+        setColorConfig(data.design);
+      }
     } else {
       setCurrentTemplateId(null);
     }
