@@ -120,50 +120,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(data.token);
     setEmployee(null);
 
-    localStorage.setItem("user", JSON.stringify(userFromResponse));
-    localStorage.setItem("token", data.token);
-    localStorage.removeItem("employee");
-
-    redirectByRole(userFromResponse.user_type);
-  };
-
-  // Employee-specific login
-  const employeeLogin = async (email: string, password: string) => {
-    const res = await fetch(`${API_URL}/api/stores/employee/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) throw new Error(data.message || "Employee login failed");
-
-    const userFromResponse: User = {
-      id: data.user.id,
-      email: data.user.email,
-      user_type: "store_employee",
+    // Redirect to the correct dashboard based on user_type.
+    // Explicit map — every user_type points to a page that is confirmed to exist.
+    const DASHBOARD_ROUTES: Record<string, string> = {
+      adminstore: '/adminstore/dashboard/mes-stores',
+      superadmin: '/admin/dashboard',
     };
 
-    const employeeData: EmployeeData = {
-      id: data.employee.id,
-      prenom: data.employee.prenom,
-      nom: data.employee.nom,
-      name: data.employee.name,
-      role: data.employee.role,
-      storeId: data.employee.storeId,
-      storeName: data.employee.storeName,
-    };
+    const destination = DASHBOARD_ROUTES[userFromResponse.user_type]
+      ?? '/adminstore/dashboard/mes-stores'; // safe fallback for any unknown type
 
-    setUser(userFromResponse);
-    setEmployee(employeeData);
-    setToken(data.token);
-
-    localStorage.setItem("user", JSON.stringify(userFromResponse));
-    localStorage.setItem("employee", JSON.stringify(employeeData));
-    localStorage.setItem("token", data.token);
-
-    router.push("/employee/dashboard");
+    router.push(destination);
   };
 
   // Register (for public registration - adminstore mainly)

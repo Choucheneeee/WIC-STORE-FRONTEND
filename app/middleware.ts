@@ -1,46 +1,20 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import jwt from 'jsonwebtoken';
+import { checkPathAccess } from './lib/auth';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret';
-
-const rolePathMap: Record<string, string> = {
-  '/adminwic': 'adminwic',
-  '/adminstore': 'adminstore',
-  '/employee': 'employee',
-};
 
 export function middleware(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
   const { pathname } = request.nextUrl;
 
-  // Protected routes (any role)
-  const isProtected = Object.keys(rolePathMap).some(prefix =>
-    pathname.startsWith(prefix)
-  ) || pathname.startsWith('/profile');
-
-  // No token → redirect to login if protected
-  if (isProtected && !token) {
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('callbackUrl', pathname);
-    return NextResponse.redirect(loginUrl);
-  }
+  let userType: string | undefined = undefined;
 
   if (token) {
     try {
       const decoded = jwt.verify(token, JWT_SECRET) as { user_type: string };
-      const userType = decoded.user_type;
-
-      // Role‑specific path enforcement
-      for (const [prefix, requiredType] of Object.entries(rolePathMap)) {
-        if (pathname.startsWith(prefix)) {
-          if (userType !== requiredType) {
-            const destination = `/${userType}/dashboard`;
-            return NextResponse.redirect(new URL(destination, request.url));
-          }
-          break;
-        }
-      }
+      userType = decoded.user_type;
 
       // Redirect authenticated users away from auth pages
       const authPaths = ['/login', '/register'];
@@ -48,10 +22,22 @@ export function middleware(request: NextRequest) {
         return NextResponse.redirect(new URL(`/${userType}/dashboard`, request.url));
       }
     } catch (error) {
-      // Invalid token – delete it and continue (allow access to public pages)
       const response = NextResponse.next();
       response.cookies.delete('token');
       return response;
+    }
+  }
+
+  const access = checkPathAccess(pathname, userType);
+
+  if (access.isProtected) {
+    if (!userType) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('callbackUrl', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+    if (!access.allowed && access.redirectUrl) {
+      return NextResponse.redirect(new URL(access.redirectUrl, request.url));
     }
   }
 

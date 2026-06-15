@@ -1,15 +1,9 @@
 "use client";
 
-import { useAuth } from "@/context/AuthContext";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
-
-// Map URL prefixes to the user_type required to access them
-const PROTECTED_ROUTES: Record<string, string[]> = {
-  "/adminwic": ["adminwic"],
-  "/adminstore": ["adminstore"],
-  "/employee": ["store_employee"],
-};
+import { useAuth } from '@/context/AuthContext';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { checkPathAccess } from '@/lib/auth';
 
 // Public pages that don't require authentication
 const PUBLIC_PATHS = [
@@ -31,6 +25,11 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+
+   // Public admin login page
+  if (pathname === "/LoginAdminWic") {
+    return <>{children}</>;
+  }
 
   useEffect(() => {
     if (loading) return;
@@ -57,33 +56,17 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // 2. Check if current page is a protected route
-    const matchedPrefix = Object.keys(PROTECTED_ROUTES).find((prefix) =>
-      pathname.startsWith(prefix)
-    );
+    const access = checkPathAccess(pathname, user?.user_type);
 
-    if (matchedPrefix) {
-      // Protected route - must be logged in
+    if (access.isProtected) {
       if (!user) {
         router.replace("/login");
         return;
       }
 
-      // Check if user's type matches the required type for this route
-      const allowedTypes = PROTECTED_ROUTES[matchedPrefix];
-      if (!allowedTypes.includes(user.user_type)) {
-        // User is logged in but doesn't have access to this section
-        // Redirect to their own dashboard
-        if (user.user_type === "adminwic") {
-          router.replace("/adminwic/dashboard/mes-stores");
-        } else if (user.user_type === "adminstore") {
-          router.replace("/adminstore/dashboard/mes-stores");
-        } else if (user.user_type === "store_employee") {
-          router.replace("/employee/dashboard");
-        } else {
-          router.replace("/");
-        }
-        return;
+      if (!access.allowed && access.redirectUrl) {
+        // Wrong role → redirect to their own dashboard
+        router.push(access.redirectUrl);
       }
     }
 
