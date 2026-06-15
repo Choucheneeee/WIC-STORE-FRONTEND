@@ -17,8 +17,65 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
   const [templateId, setTemplateId] = useState<string>('');
   const [design, setDesign] = useState<any>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const iframeReady = useRef(false);
 
-  // Fetch current tempstore data
+  // Helper to build current json_config with visibility flags
+  const getCurrentJsonConfig = () => {
+    if (!fullJsonConfig) return null;
+    const updatedConfig = JSON.parse(JSON.stringify(fullJsonConfig));
+    const homeSections = updatedConfig.pages.home.sections;
+    sectionsWithEnabled.forEach((section, idx) => {
+      if (homeSections[idx]) {
+        homeSections[idx].visible = section.enabled;
+      }
+    });
+    return updatedConfig;
+  };
+
+  // Send design and layout to iframe (if ready)
+  const sendToIframe = () => {
+    if (!iframeRef.current?.contentWindow) return;
+    if (design) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
+    }
+    const currentConfig = getCurrentJsonConfig();
+    if (currentConfig) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_LAYOUT', jsonConfig: currentConfig }, '*');
+    }
+  };
+
+  // Listen for PREVIEW_READY from iframe
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data.type === 'PREVIEW_READY' && iframeRef.current?.contentWindow) {
+        iframeReady.current = true;
+        sendToIframe();
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [design, sectionsWithEnabled, fullJsonConfig]);
+
+  // Send when iframe loads
+  useEffect(() => {
+    if (!iframeRef.current) return;
+    const iframe = iframeRef.current;
+    const handleLoad = () => sendToIframe();
+    iframe.addEventListener('load', handleLoad);
+    return () => iframe.removeEventListener('load', handleLoad);
+  }, [design, sectionsWithEnabled, fullJsonConfig]);
+
+  // Send layout whenever sections change (live preview)
+  useEffect(() => {
+    if (iframeReady.current && iframeRef.current?.contentWindow) {
+      const currentConfig = getCurrentJsonConfig();
+      if (currentConfig) {
+        iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_LAYOUT', jsonConfig: currentConfig }, '*');
+      }
+    }
+  }, [sectionsWithEnabled]);
+
+  // Fetch store data
   useEffect(() => {
     if (!isOpen) return;
     setLoading(true);
@@ -29,11 +86,13 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
       .then(res => res.ok ? res.json() : Promise.reject('Failed to load layout'))
       .then(data => {
         setTemplateId(data.templateId);
-        setDesign(data.design?.designSettings);
+        setDesign(data.design?.designSettings || null);
         const homeSections = data.json_config?.pages?.home?.sections || [];
         setFullJsonConfig(data.json_config);
-        // Add `enabled: true` to each section
-        setSectionsWithEnabled(homeSections.map((s: any) => ({ ...s, enabled: true })));
+        setSectionsWithEnabled(homeSections.map((s: any) => ({
+          ...s,
+          enabled: s.visible !== false,
+        })));
         setLoading(false);
       })
       .catch(err => {
@@ -42,33 +101,12 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
       });
   }, [isOpen, storeId]);
 
-  // Build the current json_config from enabled sections
-  const getCurrentJsonConfig = () => {
-    if (!fullJsonConfig) return null;
-    const enabledSections = sectionsWithEnabled.filter(s => s.enabled);
-    return {
-      ...fullJsonConfig,
-      pages: {
-        ...fullJsonConfig.pages,
-        home: {
-          ...fullJsonConfig.pages.home,
-          sections: enabledSections,
-        },
-      },
-    };
-  };
-
-  // Send json_config to iframe whenever sections change
+  // When design becomes available after iframe ready, resend
   useEffect(() => {
-    if (!iframeRef.current || !iframeRef.current.contentWindow || !fullJsonConfig) return;
-    const currentConfig = getCurrentJsonConfig();
-    if (currentConfig) {
-      iframeRef.current.contentWindow.postMessage(
-        { type: 'UPDATE_LAYOUT', jsonConfig: currentConfig },
-        '*'
-      );
+    if (design && iframeReady.current && iframeRef.current?.contentWindow) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
     }
-  }, [sectionsWithEnabled, fullJsonConfig]);
+  }, [design]);
 
   const toggleSection = (index: number) => {
     setSectionsWithEnabled(prev =>
@@ -95,28 +133,32 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-container" style={{ maxWidth: '90vw', width: '1200px' }} onClick={e => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2>📐 Mise en page</h2>
-          <button className="modal-close" onClick={onClose}>×</button>
+    <div className="layout-editor-overlay">
+      <div className="layout-editor-container">
+        {/* Left: live preview (full width area) */}
+        <div className="preview-area">
+          {loading && <div className="loading-placeholder">Chargement de la prévisualisation…</div>}
+          {error && <div className="error-message">{error}</div>}
+          {!loading && !error && !templateId && (
+            <div className="error-message">Aucun template trouvé pour cette boutique.</div>
+          )}
+          {!loading && !error && templateId && (
+            <iframe
+              ref={iframeRef}
+              src={`/preview/isolated/${templateId}`}
+              style={{ width: '100%', height: '100%', border: 'none' }}
+              title="Aperçu du template"
+            />
+          )}
         </div>
-        <div className="modal-content" style={{ display: 'flex', gap: '1rem', padding: '1rem' }}>
-          {/* Left side: live preview */}
-          <div style={{ flex: 2, height: '70vh', border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
-            {loading && <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement…</div>}
-            {!loading && templateId && (
-              <iframe
-                ref={iframeRef}
-                src={`/preview/isolated/${templateId}`}
-                style={{ width: '100%', height: '100%', border: 'none' }}
-                title="Aperçu du template"
-              />
-            )}
-          </div>
 
-          {/* Right side: section toggles */}
-          <div style={{ flex: 1, maxHeight: '70vh', overflowY: 'auto', paddingRight: '0.5rem' }}>
+        {/* Right: section controls */}
+        <div className="layout-controls">
+          <div className="controls-header">
+            <h2>📐 Mise en page</h2>
+            <button className="close-btn" onClick={onClose}>×</button>
+          </div>
+          <div className="controls-body">
             {loading && <div>Chargement des sections…</div>}
             {error && <div style={{ color: 'red' }}>{error}</div>}
             {!loading && !error && (
@@ -151,14 +193,100 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
               </div>
             )}
           </div>
-        </div>
-        <div className="modal-actions">
-          <button className="btn-cancel" onClick={onClose}>Annuler</button>
-          <button className="btn-confirm" onClick={handleSave} disabled={saving || loading}>
-            {saving ? 'Enregistrement...' : 'Enregistrer'}
-          </button>
+          <div className="controls-footer">
+            <button className="btn-cancel" onClick={onClose}>Annuler</button>
+            <button className="btn-save" onClick={handleSave} disabled={saving || loading}>
+              {saving ? 'Enregistrement...' : 'Enregistrer'}
+            </button>
+          </div>
         </div>
       </div>
+
+      <style jsx>{`
+        .layout-editor-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 2000;
+          background: #0a0a0a;
+          display: flex;
+          flex-direction: column;
+        }
+        .layout-editor-container {
+          display: flex;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+        }
+        .preview-area {
+          flex: 1;
+          overflow: hidden;
+          background: #fff;
+        }
+        .loading-placeholder, .error-message {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 100%;
+          color: white;
+          font-size: 1.2rem;
+          background: #0a0a0a;
+        }
+        .layout-controls {
+          width: 480px;
+          background: white;
+          border-left: 1px solid #e2e8f0;
+          display: flex;
+          flex-direction: column;
+          box-shadow: -2px 0 15px rgba(0,0,0,0.1);
+        }
+        .controls-header {
+          padding: 1rem;
+          border-bottom: 1px solid #e2e8f0;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        .controls-header h2 {
+          font-size: 1.2rem;
+          margin: 0;
+        }
+        .close-btn {
+          background: none;
+          border: none;
+          font-size: 1.8rem;
+          cursor: pointer;
+          line-height: 1;
+        }
+        .controls-body {
+          flex: 1;
+          overflow-y: auto;
+          padding: 1rem;
+        }
+        .controls-footer {
+          padding: 1rem;
+          border-top: 1px solid #e2e8f0;
+          display: flex;
+          gap: 0.75rem;
+          justify-content: flex-end;
+        }
+        .btn-cancel, .btn-save {
+          padding: 0.5rem 1rem;
+          border-radius: 8px;
+          border: none;
+          cursor: pointer;
+        }
+        .btn-cancel {
+          background: #f1f5f9;
+          border: 1px solid #cbd5e1;
+        }
+        .btn-save {
+          background: #1A4D8C;
+          color: white;
+        }
+        .btn-save:disabled {
+          opacity: 0.6;
+        }
+      `}</style>
     </div>
   );
 }

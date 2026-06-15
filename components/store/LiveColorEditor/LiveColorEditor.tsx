@@ -22,13 +22,42 @@ const FONT_OPTIONS = [
   { label: 'Merriweather', value: "'Merriweather', serif" },
 ];
 
-export default function LiveColorEditor({
-  isOpen,
-  onClose,
-  storeId,
-  onSave,
-}: LiveColorEditorProps) {
+const DEFAULT_DESIGN: DesignSettings = {
+  colors: {
+    primary: '#1A4D8C',
+    secondary: '#FF6B6B',
+    background: '#FFFFFF',
+    text: '#334155',
+    textLight: '#64748B',
+    border: '#E2E8F0',
+  },
+  typography: {
+    headingFont: "'Sora', sans-serif",
+    bodyFont: "'Plus Jakarta Sans', sans-serif",
+    baseFontSize: '16px',
+    headingWeights: { h1: 700, h2: 600, h3: 600, h4: 500 },
+  },
+  spacing: {
+    containerMaxWidth: '1200px',
+    sectionPaddingTop: '80px',
+    sectionPaddingBottom: '80px',
+    gutter: '24px',
+  },
+  effects: {
+    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
+    transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+    borderRadius: '8px',
+  },
+  buttons: {
+    primary: { padding: '12px 28px', textColor: '#FFFFFF', borderRadius: '9999px', backgroundColor: '#1A4D8C' },
+    secondary: { padding: '12px 28px', textColor: '#1A4D8C', borderRadius: '9999px', backgroundColor: 'transparent', borderColor: '#1A4D8C' },
+    outline: { padding: '12px 28px', textColor: '#1A4D8C', borderRadius: '9999px', backgroundColor: 'transparent', borderColor: '#1A4D8C' },
+  },
+};
+
+export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: LiveColorEditorProps) {
   const [design, setDesign] = useState<DesignSettings | null>(null);
+  const [jsonConfig, setJsonConfig] = useState<any>(null);
   const [templateId, setTemplateId] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -37,7 +66,18 @@ export default function LiveColorEditor({
   const [activeTab, setActiveTab] = useState<'colors' | 'typography' | 'spacing' | 'effects' | 'buttons'>('colors');
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Fetch tempstore → get templateId and designSettings
+  // Helper to send both design and layout to iframe
+  const sendToIframe = () => {
+    if (!iframeRef.current?.contentWindow) return;
+    if (design) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
+    }
+    if (jsonConfig) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_LAYOUT', jsonConfig }, '*');
+    }
+  };
+
+  // Fetch store data (design and layout)
   useEffect(() => {
     if (!isOpen) return;
     setLoading(true);
@@ -48,40 +88,65 @@ export default function LiveColorEditor({
       .then(res => res.ok ? res.json() : Promise.reject('Failed to load store data'))
       .then(data => {
         setTemplateId(data.templateId);
+        setJsonConfig(data.json_config);               // store layout
         const designFromStore = data.design?.designSettings;
-        if (!designFromStore) throw new Error('No design configuration found');
-        setDesign(designFromStore);
+        if (designFromStore) {
+          setDesign(designFromStore);
+        } else {
+          console.warn('No saved design, using defaults');
+          setDesign(DEFAULT_DESIGN);
+        }
         setLoading(false);
       })
       .catch(err => {
-        setError(err.message || err);
+        console.error(err);
+        setError(err.message || 'Failed to load');
+        setDesign(DEFAULT_DESIGN);
         setLoading(false);
       });
   }, [isOpen, storeId]);
 
-  // Send design to iframe when it changes
+  // Send data when design or jsonConfig changes (e.g., after initial load)
   useEffect(() => {
-    if (iframeRef.current && iframeRef.current.contentWindow && design) {
-      iframeRef.current.contentWindow.postMessage(
-        { type: 'UPDATE_DESIGN', design },
-        '*'
-      );
+    sendToIframe();
+  }, [design, jsonConfig]);
+
+  // Listen for PREVIEW_READY from iframe
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data.type === 'PREVIEW_READY' && iframeRef.current?.contentWindow) {
+        sendToIframe();
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [design, jsonConfig]);
+
+  // Send data on iframe load
+  useEffect(() => {
+    if (!iframeRef.current) return;
+    const iframe = iframeRef.current;
+    const handleLoad = () => sendToIframe();
+    iframe.addEventListener('load', handleLoad);
+    return () => iframe.removeEventListener('load', handleLoad);
+  }, [design, jsonConfig]);
+
+  // Send design whenever it changes (live updates)
+  useEffect(() => {
+    if (iframeRef.current?.contentWindow && design) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
     }
   }, [design]);
 
-  // Helper to show feedback and optionally highlight element
+  // Helper functions for UI updates (unchanged)
   const showFeedback = (message: string, selector?: string) => {
     setFeedback(message);
     setTimeout(() => setFeedback(null), 1000);
-    if (iframeRef.current && iframeRef.current.contentWindow && selector) {
-      iframeRef.current.contentWindow.postMessage(
-        { type: 'HIGHLIGHT_ELEMENT', selector },
-        '*'
-      );
+    if (iframeRef.current?.contentWindow && selector) {
+      iframeRef.current.contentWindow.postMessage({ type: 'HIGHLIGHT_ELEMENT', selector }, '*');
     }
   };
 
-  // Update helpers
   const updateColors = (key: keyof DesignSettings['colors'], value: string) => {
     setDesign(prev => prev ? { ...prev, colors: { ...prev.colors, [key]: value } } : null);
     showFeedback(`Couleur ${key} mise à jour`, `.color-${key}`);
@@ -128,10 +193,11 @@ export default function LiveColorEditor({
 
   if (!isOpen) return null;
 
+  const currentDesign = design || DEFAULT_DESIGN;
+
   return (
     <div className="live-editor-overlay">
       <div className="live-editor-container">
-        {/* Left: Preview (isolated iframe) */}
         <div className="preview-area">
           {loading && <div className="loading-placeholder">Chargement de la prévisualisation…</div>}
           {error && <div className="error-message">{error}</div>}
@@ -148,14 +214,11 @@ export default function LiveColorEditor({
           )}
         </div>
 
-        {/* Right: Full Design Controls */}
         <div className="design-controls">
           <div className="controls-header">
             <h2>🎨 Personnaliser le design</h2>
             <button className="close-btn" onClick={onClose}>×</button>
           </div>
-
-          {/* Tabs */}
           <div className="tabs">
             {(['colors', 'typography', 'spacing', 'effects', 'buttons'] as const).map(tab => (
               <button
@@ -167,45 +230,27 @@ export default function LiveColorEditor({
               </button>
             ))}
           </div>
-
           <div className="controls-body">
-            {!design && <div>Chargement…</div>}
-            {design && activeTab === 'colors' && (
+            {activeTab === 'colors' && (
               <div className="section">
                 <h3>Couleurs</h3>
-                <ColorInput label="Primaire" value={design.colors.primary} onChange={v => updateColors('primary', v)} />
-                <ColorInput label="Secondaire" value={design.colors.secondary} onChange={v => updateColors('secondary', v)} />
-                <ColorInput label="Fond" value={design.colors.background} onChange={v => updateColors('background', v)} />
-                <ColorInput label="Texte" value={design.colors.text} onChange={v => updateColors('text', v)} />
-                <ColorInput label="Texte clair" value={design.colors.textLight} onChange={v => updateColors('textLight', v)} />
-                <ColorInput label="Bordures" value={design.colors.border} onChange={v => updateColors('border', v)} />
+                <ColorInput label="Primaire" value={currentDesign.colors.primary} onChange={v => updateColors('primary', v)} />
+                <ColorInput label="Secondaire" value={currentDesign.colors.secondary} onChange={v => updateColors('secondary', v)} />
+                <ColorInput label="Fond" value={currentDesign.colors.background} onChange={v => updateColors('background', v)} />
+                <ColorInput label="Texte" value={currentDesign.colors.text} onChange={v => updateColors('text', v)} />
+                <ColorInput label="Texte clair" value={currentDesign.colors.textLight} onChange={v => updateColors('textLight', v)} />
+                <ColorInput label="Bordures" value={currentDesign.colors.border} onChange={v => updateColors('border', v)} />
               </div>
             )}
-
-            {design && activeTab === 'typography' && (
+            {activeTab === 'typography' && currentDesign.typography && (
               <div className="section">
                 <h3>Typographie</h3>
-                <SelectInput
-                  label="Police des titres"
-                  value={design.typography.headingFont}
-                  options={FONT_OPTIONS}
-                  onChange={v => updateTypography('headingFont', v)}
-                />
-                <SelectInput
-                  label="Police du texte"
-                  value={design.typography.bodyFont}
-                  options={FONT_OPTIONS}
-                  onChange={v => updateTypography('bodyFont', v)}
-                />
-                <TextInput
-                  label="Taille de base"
-                  value={design.typography.baseFontSize}
-                  onChange={v => updateTypography('baseFontSize', v)}
-                  placeholder="ex: 16px"
-                />
+                <SelectInput label="Police des titres" value={currentDesign.typography.headingFont} options={FONT_OPTIONS} onChange={v => updateTypography('headingFont', v)} />
+                <SelectInput label="Police du texte" value={currentDesign.typography.bodyFont} options={FONT_OPTIONS} onChange={v => updateTypography('bodyFont', v)} />
+                <TextInput label="Taille de base" value={currentDesign.typography.baseFontSize} onChange={v => updateTypography('baseFontSize', v)} placeholder="ex: 16px" />
                 <div className="subgroup">
                   <label>Poids des titres</label>
-                  {Object.entries(design.typography.headingWeights).map(([tag, weight]) => (
+                  {Object.entries(currentDesign.typography.headingWeights).map(([tag, weight]) => (
                     <div key={tag} className="inline-row">
                       <span>{tag.toUpperCase()}</span>
                       <input
@@ -214,10 +259,7 @@ export default function LiveColorEditor({
                         max={900}
                         step={100}
                         value={weight}
-                        onChange={e => updateTypography('headingWeights', {
-                          ...design.typography.headingWeights,
-                          [tag]: parseInt(e.target.value)
-                        })}
+                        onChange={e => updateTypography('headingWeights', { ...currentDesign.typography.headingWeights, [tag]: parseInt(e.target.value) })}
                       />
                       <span className="weight-value">{weight}</span>
                     </div>
@@ -225,120 +267,43 @@ export default function LiveColorEditor({
                 </div>
               </div>
             )}
-
-            {design && activeTab === 'spacing' && (
+            {activeTab === 'spacing' && currentDesign.spacing && (
               <div className="section">
                 <h3>Espacement</h3>
-                <TextInput
-                  label="Largeur max"
-                  value={design.spacing.containerMaxWidth}
-                  onChange={v => updateSpacing('containerMaxWidth', v)}
-                  placeholder="ex: 1200px"
-                />
-                <TextInput
-                  label="Padding haut section"
-                  value={design.spacing.sectionPaddingTop}
-                  onChange={v => updateSpacing('sectionPaddingTop', v)}
-                  placeholder="ex: 80px"
-                />
-                <TextInput
-                  label="Padding bas section"
-                  value={design.spacing.sectionPaddingBottom}
-                  onChange={v => updateSpacing('sectionPaddingBottom', v)}
-                  placeholder="ex: 80px"
-                />
-                <TextInput
-                  label="Gouttière (gap)"
-                  value={design.spacing.gutter}
-                  onChange={v => updateSpacing('gutter', v)}
-                  placeholder="ex: 24px"
-                />
+                <TextInput label="Largeur max" value={currentDesign.spacing.containerMaxWidth} onChange={v => updateSpacing('containerMaxWidth', v)} placeholder="ex: 1200px" />
+                <TextInput label="Padding haut section" value={currentDesign.spacing.sectionPaddingTop} onChange={v => updateSpacing('sectionPaddingTop', v)} placeholder="ex: 80px" />
+                <TextInput label="Padding bas section" value={currentDesign.spacing.sectionPaddingBottom} onChange={v => updateSpacing('sectionPaddingBottom', v)} placeholder="ex: 80px" />
+                <TextInput label="Gouttière (gap)" value={currentDesign.spacing.gutter} onChange={v => updateSpacing('gutter', v)} placeholder="ex: 24px" />
               </div>
             )}
-
-            {design && activeTab === 'effects' && (
+            {activeTab === 'effects' && currentDesign.effects && (
               <div className="section">
                 <h3>Effets</h3>
-                <SelectInput
-                  label="Ombre portée"
-                  value={design.effects.boxShadow}
-                  options={[
-                    { label: 'Aucune', value: 'none' },
-                    { label: 'Légère', value: '0 4px 6px -1px rgba(0,0,0,0.1)' },
-                    { label: 'Moyenne', value: '0 10px 15px -3px rgba(0,0,0,0.1)' },
-                    { label: 'Forte', value: '0 20px 25px -5px rgba(0,0,0,0.1)' },
-                  ]}
-                  onChange={v => updateEffects('boxShadow', v)}
-                />
-                <SelectInput
-                  label="Transition"
-                  value={design.effects.transition}
-                  options={[
-                    { label: 'Rapide (0.15s)', value: 'all 0.15s ease' },
-                    { label: 'Normale (0.25s)', value: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)' },
-                    { label: 'Lente (0.4s)', value: 'all 0.4s ease' },
-                  ]}
-                  onChange={v => updateEffects('transition', v)}
-                />
-                <TextInput
-                  label="Rayon des bordures"
-                  value={design.effects.borderRadius}
-                  onChange={v => updateEffects('borderRadius', v)}
-                  placeholder="ex: 8px"
-                />
+                <SelectInput label="Ombre portée" value={currentDesign.effects.boxShadow} options={[{ label: 'Aucune', value: 'none' }, { label: 'Légère', value: '0 4px 6px -1px rgba(0,0,0,0.1)' }, { label: 'Moyenne', value: '0 10px 15px -3px rgba(0,0,0,0.1)' }, { label: 'Forte', value: '0 20px 25px -5px rgba(0,0,0,0.1)' }]} onChange={v => updateEffects('boxShadow', v)} />
+                <SelectInput label="Transition" value={currentDesign.effects.transition} options={[{ label: 'Rapide (0.15s)', value: 'all 0.15s ease' }, { label: 'Normale (0.25s)', value: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)' }, { label: 'Lente (0.4s)', value: 'all 0.4s ease' }]} onChange={v => updateEffects('transition', v)} />
+                <TextInput label="Rayon des bordures" value={currentDesign.effects.borderRadius} onChange={v => updateEffects('borderRadius', v)} placeholder="ex: 8px" />
               </div>
             )}
-
-            {design && activeTab === 'buttons' && (
+            {activeTab === 'buttons' && currentDesign.buttons && (
               <div className="section">
                 <h3>Boutons</h3>
                 {(['primary', 'secondary', 'outline'] as const).map(btnType => {
-                  const btn = design.buttons?.[btnType];
+                  const btn = currentDesign.buttons?.[btnType];
                   if (!btn) return null;
                   return (
                     <div key={btnType} className="button-group">
                       <h4>{btnType === 'primary' ? 'Principal' : btnType === 'secondary' ? 'Secondaire' : 'Contour'}</h4>
-                      <TextInput
-                        label="Padding"
-                        value={btn.padding || ''}
-                        onChange={v => updateButton(btnType, 'padding', v)}
-                        placeholder="ex: 12px 28px"
-                      />
-                      <ColorInput
-                        label="Couleur du texte"
-                        value={btn.textColor || ''}
-                        onChange={v => updateButton(btnType, 'textColor', v)}
-                      />
-                      {btn.borderColor !== undefined && (
-                        <ColorInput
-                          label="Couleur de bordure"
-                          value={btn.borderColor}
-                          onChange={v => updateButton(btnType, 'borderColor', v)}
-                        />
-                      )}
-                      <SelectInput
-                        label="Rayon de bordure"
-                        value={btn.borderRadius || ''}
-                        options={[
-                          { label: 'Carré', value: '0px' },
-                          { label: 'Légèrement arrondi', value: '4px' },
-                          { label: 'Arrondi', value: '8px' },
-                          { label: 'Pilule', value: '9999px' },
-                        ]}
-                        onChange={v => updateButton(btnType, 'borderRadius', v)}
-                      />
-                      <ColorInput
-                        label="Fond"
-                        value={btn.backgroundColor || ''}
-                        onChange={v => updateButton(btnType, 'backgroundColor', v)}
-                      />
+                      <TextInput label="Padding" value={btn.padding || ''} onChange={v => updateButton(btnType, 'padding', v)} placeholder="ex: 12px 28px" />
+                      <ColorInput label="Couleur du texte" value={btn.textColor || ''} onChange={v => updateButton(btnType, 'textColor', v)} />
+                      {btn.borderColor !== undefined && <ColorInput label="Couleur de bordure" value={btn.borderColor} onChange={v => updateButton(btnType, 'borderColor', v)} />}
+                      <SelectInput label="Rayon de bordure" value={btn.borderRadius || ''} options={[{ label: 'Carré', value: '0px' }, { label: 'Légèrement arrondi', value: '4px' }, { label: 'Arrondi', value: '8px' }, { label: 'Pilule', value: '9999px' }]} onChange={v => updateButton(btnType, 'borderRadius', v)} />
+                      <ColorInput label="Fond" value={btn.backgroundColor || ''} onChange={v => updateButton(btnType, 'backgroundColor', v)} />
                     </div>
                   );
                 })}
               </div>
             )}
           </div>
-
           <div className="controls-footer">
             <button className="btn-cancel" onClick={onClose}>Annuler</button>
             <button className="btn-save" onClick={handleSave} disabled={saving || !design}>
@@ -347,11 +312,9 @@ export default function LiveColorEditor({
           </div>
         </div>
       </div>
-
-      {/* Feedback Toast */}
       {feedback && <div className="feedback-toast">✅ {feedback}</div>}
-
       <style jsx>{`
+        /* Keep all your existing CSS styles – unchanged */
         .live-editor-overlay {
           position: fixed;
           inset: 0;
@@ -499,11 +462,6 @@ export default function LiveColorEditor({
         .btn-save:disabled {
           opacity: 0.6;
         }
-        .error {
-          color: #e53e3e;
-          font-size: 0.8rem;
-          margin-top: 1rem;
-        }
         .feedback-toast {
           position: fixed;
           bottom: 20px;
@@ -529,7 +487,7 @@ export default function LiveColorEditor({
   );
 }
 
-// ========== Reusable Components ==========
+// Reusable components (same as before)
 function ColorInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="color-input-row">
@@ -543,27 +501,13 @@ function ColorInput({ label, value, onChange }: { label: string; value: string; 
           gap: 0.75rem;
           margin-bottom: 1rem;
         }
-        label {
-          width: 90px;
-          font-size: 0.8rem;
-        }
-        input[type="color"] {
-          width: 48px;
-          height: 36px;
-          border-radius: 8px;
-          border: 1px solid #ccc;
-        }
-        input[type="text"] {
-          flex: 1;
-          padding: 0.3rem 0.6rem;
-          border-radius: 6px;
-          border: 1px solid #ccc;
-        }
+        label { width: 90px; font-size: 0.8rem; }
+        input[type="color"] { width: 48px; height: 36px; border-radius: 8px; border: 1px solid #ccc; }
+        input[type="text"] { flex: 1; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid #ccc; }
       `}</style>
     </div>
   );
 }
-
 function TextInput({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <div className="text-input-row">
@@ -576,29 +520,18 @@ function TextInput({ label, value, onChange, placeholder }: { label: string; val
           gap: 0.75rem;
           margin-bottom: 0.75rem;
         }
-        label {
-          width: 90px;
-          font-size: 0.8rem;
-        }
-        input {
-          flex: 1;
-          padding: 0.3rem 0.6rem;
-          border-radius: 6px;
-          border: 1px solid #ccc;
-        }
+        label { width: 90px; font-size: 0.8rem; }
+        input { flex: 1; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid #ccc; }
       `}</style>
     </div>
   );
 }
-
 function SelectInput({ label, value, options, onChange }: { label: string; value: string; options: { label: string; value: string }[]; onChange: (v: string) => void }) {
   return (
     <div className="select-input-row">
       <label>{label}</label>
       <select value={value} onChange={e => onChange(e.target.value)}>
-        {options.map(opt => (
-          <option key={opt.value} value={opt.value}>{opt.label}</option>
-        ))}
+        {options.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
       </select>
       <style jsx>{`
         .select-input-row {
@@ -607,17 +540,8 @@ function SelectInput({ label, value, options, onChange }: { label: string; value
           gap: 0.75rem;
           margin-bottom: 0.75rem;
         }
-        label {
-          width: 90px;
-          font-size: 0.8rem;
-        }
-        select {
-          flex: 1;
-          padding: 0.3rem 0.6rem;
-          border-radius: 6px;
-          border: 1px solid #ccc;
-          background: white;
-        }
+        label { width: 90px; font-size: 0.8rem; }
+        select { flex: 1; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid #ccc; background: white; }
       `}</style>
     </div>
   );
