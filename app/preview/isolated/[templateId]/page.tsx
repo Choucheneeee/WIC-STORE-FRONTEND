@@ -11,7 +11,8 @@ export default function IsolatedPreview() {
   const [template, setTemplate] = useState<any>(null);
   const [jsonConfig, setJsonConfig] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-
+  const [fallbackDesign, setFallbackDesign] = useState<DesignSettings | null>(null);
+  
   // Listen for design and layout updates from parent
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -30,18 +31,19 @@ export default function IsolatedPreview() {
       }
     };
     window.addEventListener('message', handleMessage);
+    window.parent.postMessage({ type: 'PREVIEW_READY' }, '*');
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
-  // Load template data (once)
+  // Load template data (ONLY metadata, NOT initial json_config)
   useEffect(() => {
     if (!templateId) return;
     fetch(`/api/templates/${templateId}`)
       .then(res => res.json())
       .then(data => {
         setTemplate(data);
-        setJsonConfig(data.json_config);
-        setDesign(data.design?.designSettings);
+        // DO NOT set jsonConfig here – wait for layout from parent
+        setFallbackDesign(data.design?.designSettings);
         setLoading(false);
       })
       .catch(err => {
@@ -50,23 +52,25 @@ export default function IsolatedPreview() {
       });
   }, [templateId]);
 
-  // Inject global CSS variables
+  // Inject CSS variables
   useEffect(() => {
-    if (!design) return;
+    if (!design && !fallbackDesign) return;
+    const activeDesign = design || fallbackDesign;
+    if (!activeDesign) return;
     const style = document.createElement('style');
     style.textContent = `
       :root {
-        --primary: ${design.colors.primary};
-        --secondary: ${design.colors.secondary};
-        --background: ${design.colors.background};
-        --text: ${design.colors.text};
-        --text-light: ${design.colors.textLight};
-        --border: ${design.colors.border};
-        --heading-font: ${design.typography.headingFont};
-        --body-font: ${design.typography.bodyFont};
-        --box-shadow: ${design.effects.boxShadow};
-        --transition: ${design.effects.transition};
-        --border-radius: ${design.effects.borderRadius};
+        --primary: ${activeDesign.colors.primary};
+        --secondary: ${activeDesign.colors.secondary};
+        --background: ${activeDesign.colors.background};
+        --text: ${activeDesign.colors.text};
+        --text-light: ${activeDesign.colors.textLight};
+        --border: ${activeDesign.colors.border};
+        --heading-font: ${activeDesign.typography.headingFont};
+        --body-font: ${activeDesign.typography.bodyFont};
+        --box-shadow: ${activeDesign.effects.boxShadow};
+        --transition: ${activeDesign.effects.transition};
+        --border-radius: ${activeDesign.effects.borderRadius};
       }
       .highlight-flash {
         outline: 3px solid #10B981;
@@ -76,7 +80,7 @@ export default function IsolatedPreview() {
     `;
     document.head.appendChild(style);
     return () => style.remove();
-  }, [design]);
+  }, [design, fallbackDesign]);
 
   // Load external CSS from template
   useEffect(() => {
@@ -94,21 +98,28 @@ export default function IsolatedPreview() {
     }
   }, [template]);
 
-  if (loading) return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement…</div>;
-  if (!template || !design || !jsonConfig) return <div style={{ padding: '2rem', textAlign: 'center' }}>Aucune donnée</div>;
+  if (loading || !jsonConfig) {
+    return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement du thème…</div>;
+  }
+  if (!template) return <div style={{ padding: '2rem', textAlign: 'center' }}>Aucune donnée</div>;
 
   const demoData = template.demo_data || {};
   const processedConfig = replaceVariables(jsonConfig, demoData);
   const homePage = processedConfig.pages?.home || processedConfig.pages?.[Object.keys(processedConfig.pages || {})[0]];
   if (!homePage) return <div style={{ padding: '2rem', textAlign: 'center' }}>Aucune page trouvée.</div>;
 
+  const effectiveDesign = design || fallbackDesign;
+  if (!effectiveDesign) return <div>Chargement du design…</div>;
+
   return (
-    <DesignProvider design={design}>
-      {homePage.sections.map((section: any, idx: number) => {
-        const Component = Sections[section.type as keyof typeof Sections];
-        if (!Component) return <div key={idx}>Composant "{section.type}" non trouvé</div>;
-        return <Component key={idx} {...section.props} design={design} />;
-      })}
+    <DesignProvider design={effectiveDesign}>
+      {homePage.sections
+        .filter((section: any) => section.visible !== false)
+        .map((section: any, idx: number) => {
+          const Component = Sections[section.type as keyof typeof Sections];
+          if (!Component) return <div key={idx}>Composant "{section.type}" non trouvé</div>;
+          return <Component key={`${idx}-${section.visible}`} {...section.props} design={effectiveDesign} />;
+        })}
     </DesignProvider>
   );
 }
