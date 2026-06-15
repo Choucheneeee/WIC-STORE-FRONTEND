@@ -1,25 +1,31 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   HiOutlineMail,
   HiOutlineLockClosed,
   HiOutlineUser,
+  HiOutlinePhone,
 } from "react-icons/hi";
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [prenom, setPrenom] = useState("");
-  const [tel, setTel] = useState("");
+  const [phone, setPhone] = useState("");   // renamed from tel → phone (internal state only)
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
 
-    if (!name ||!prenom ||!tel  || !email || !password || !confirmPassword) {
+    // Validation
+    if (!name || !prenom || !phone || !email || !password || !confirmPassword) {
       setError("Veuillez remplir tous les champs");
       return;
     }
@@ -29,26 +35,38 @@ export default function RegisterPage() {
       return;
     }
 
+    if (password.length < 6) {
+      setError("Le mot de passe doit contenir au moins 6 caractères");
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ name, prenom, tel, email, password }),
+        // The proxy at /api/auth/register reads "tel" and maps it to "phone"
+        // for the backend. We keep the key "tel" here so the proxy mapping
+        // continues to work without any proxy changes.
+        body: JSON.stringify({ name, prenom, tel: phone, email, password }),
       });
+
+      const data = await res.json();
+
       if (!res.ok) {
-        setError("Une erreur est survenue. Veuillez réessayer.");
+        setError(data.error || data.message || "Une erreur est survenue. Veuillez réessayer.");
         return;
       }
+
+      // Registration successful — redirect to login with success indicator
+      router.push("/login?registered=true");
     } catch (err) {
       setError("Une erreur est survenue. Veuillez réessayer.");
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    setError("");
-    console.log({ name ,prenom ,tel , email, password });
-    alert("Register frontend OK");
   };
 
   return (
@@ -69,7 +87,7 @@ export default function RegisterPage() {
             Créer un compte
           </h2>
 
-          {/* Name */}
+          {/* Nom */}
           <div className="relative">
             <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
@@ -94,17 +112,17 @@ export default function RegisterPage() {
           </div>
 
           {/* Téléphone */}
-          <div className="relative">    
-            <HiOutlineUser className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
+          <div className="relative">
+            <HiOutlinePhone className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
               type="tel"
               placeholder="Numéro de téléphone"
-              value={tel}
-              onChange={(e) => setTel(e.target.value)}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
               className="pl-10 w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-[#1A4D8C] outline-none transition text-[#334155] placeholder:text-gray-400"
             />
           </div>
-        
+
           {/* Email */}
           <div className="relative">
             <HiOutlineMail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
@@ -117,7 +135,7 @@ export default function RegisterPage() {
             />
           </div>
 
-          {/* Password */}
+          {/* Mot de passe */}
           <div className="relative">
             <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
@@ -129,7 +147,7 @@ export default function RegisterPage() {
             />
           </div>
 
-          {/* Confirm Password */}
+          {/* Confirmer mot de passe */}
           <div className="relative">
             <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-[#334155]" />
             <input
@@ -145,20 +163,22 @@ export default function RegisterPage() {
             <p className="text-[#FF6B6B] text-sm text-center">{error}</p>
           )}
 
-          {/* Button */}
+          {/* Submit */}
           <button
             type="submit"
+            disabled={loading}
             className="w-full bg-[#1A4D8C] text-white py-3 rounded-lg font-semibold
-                       hover:bg-blue-800 hover:scale-105 transform transition"
+                       hover:bg-blue-800 hover:scale-105 transform transition
+                       disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100"
           >
-            S'inscrire
+            {loading ? "Inscription en cours..." : "S'inscrire"}
           </button>
 
           <p className="text-center text-sm text-[#334155]">
             Déjà un compte ?{" "}
-            <span className="text-[#1A4D8C] cursor-pointer hover:underline">
+            <a href="/login" className="text-[#1A4D8C] cursor-pointer hover:underline">
               Se connecter
-            </span>
+            </a>
           </p>
         </form>
       </div>

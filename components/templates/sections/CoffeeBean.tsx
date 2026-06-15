@@ -1,3 +1,9 @@
+interface CoffeeBeanProps {
+  size: number;
+  opacity: number;
+  rotate: number;
+}
+
 export function CoffeeBean({ size, opacity, rotate }: CoffeeBeanProps) {
   return (
     <div
