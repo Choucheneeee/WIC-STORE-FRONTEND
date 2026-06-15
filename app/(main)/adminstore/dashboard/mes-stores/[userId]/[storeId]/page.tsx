@@ -21,12 +21,13 @@ import ColorsModal from '@/components/store/ColorsModal/ColorsModal';
 import LiveColorEditor from '@/components/store/LiveColorEditor/LiveColorEditor';
 import LayoutModal from '@/components/store/LayoutModal/LayoutModal';
 import SubdomainModal from '@/components/store/SubdomainModal/SubdomainModal';
+import StoreSettingsModal from '@/components/store/StoreSettingsModal/StoreSettingsModal';
 
 export default function StoreDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { storeId } = params;
-
+  const [settingsModalMode, setSettingsModalMode] = useState<'profile' | 'logo' | 'hours' | 'social' | 'location' | null>(null);
   const [storeData, setStoreData] = useState<any>(null);
   const [storeLoading, setStoreLoading] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
@@ -811,7 +812,14 @@ const handleApplyTemplate = async (templateId: string) => {
               else if (actionId === 'list-members') setActiveModal('members');
               else if (actionId === 'add-member') setActiveModal('members');
               else if (actionId === 'layout') setShowLayoutModal(true);
+
               else if (actionId === 'subdomain') setShowSubdomainModal(true);
+                else if (actionId === 'edit-profile') setSettingsModalMode('profile');
+              else if (actionId === 'logo-cover') setSettingsModalMode('logo');
+              else if (actionId === 'opening-hours') setSettingsModalMode('hours');
+              else if (actionId === 'social-links') setSettingsModalMode('social');
+              else if (actionId === 'location') setSettingsModalMode('location');
+
             }}
           />
           <PublishBanner isPublished={isPublished} onTogglePublish={() => setIsPublished(p => !p)} />
@@ -835,6 +843,15 @@ const handleApplyTemplate = async (templateId: string) => {
     isOpen={true}
     onClose={() => setActiveModal(null)}
     storeId={storeId as string}
+  />
+)}
+
+{settingsModalMode && (
+  <StoreSettingsModal
+    isOpen={true}
+    onClose={() => setSettingsModalMode(null)}
+    storeId={storeId as string}
+    mode={settingsModalMode}
   />
 )}
 
