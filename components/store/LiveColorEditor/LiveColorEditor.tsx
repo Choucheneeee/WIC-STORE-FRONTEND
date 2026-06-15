@@ -65,17 +65,21 @@ export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: Li
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [activeTab, setActiveTab] = useState<'colors' | 'typography' | 'spacing' | 'effects' | 'buttons'>('colors');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [dataConfig, setDataConfig] = useState<any>(null);
 
   // Helper to send both design and layout to iframe
   const sendToIframe = () => {
-    if (!iframeRef.current?.contentWindow) return;
-    if (design) {
-      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
-    }
-    if (jsonConfig) {
-      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_LAYOUT', jsonConfig }, '*');
-    }
-  };
+  if (!iframeRef.current?.contentWindow) return;
+  if (design) {
+    iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
+  }
+  if (jsonConfig) {
+    iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_LAYOUT', jsonConfig }, '*');
+  }
+  if (dataConfig) {
+    iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DATA', data: dataConfig }, '*');
+  }
+};
 
   // Fetch store data (design and layout)
   useEffect(() => {
@@ -92,6 +96,7 @@ export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: Li
         const designFromStore = data.design?.designSettings;
         if (designFromStore) {
           setDesign(designFromStore);
+          setDataConfig(data.data_config);
         } else {
           console.warn('No saved design, using defaults');
           setDesign(DEFAULT_DESIGN);
@@ -108,8 +113,8 @@ export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: Li
 
   // Send data when design or jsonConfig changes (e.g., after initial load)
   useEffect(() => {
-    sendToIframe();
-  }, [design, jsonConfig]);
+  sendToIframe();
+}, [design, jsonConfig, dataConfig]);
 
   // Listen for PREVIEW_READY from iframe
   useEffect(() => {

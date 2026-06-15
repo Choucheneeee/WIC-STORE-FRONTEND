@@ -10,10 +10,10 @@ export default function IsolatedPreview() {
   const [design, setDesign] = useState<DesignSettings | null>(null);
   const [template, setTemplate] = useState<any>(null);
   const [jsonConfig, setJsonConfig] = useState<any>(null);
+  const [customData, setCustomData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [fallbackDesign, setFallbackDesign] = useState<DesignSettings | null>(null);
-  
-  // Listen for design and layout updates from parent
+
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.data.type === 'UPDATE_DESIGN') {
@@ -21,6 +21,9 @@ export default function IsolatedPreview() {
       }
       if (event.data.type === 'UPDATE_LAYOUT') {
         setJsonConfig(event.data.jsonConfig);
+      }
+      if (event.data.type === 'UPDATE_DATA') {
+        setCustomData(event.data.data);
       }
       if (event.data.type === 'HIGHLIGHT_ELEMENT' && event.data.selector) {
         const el = document.querySelector(event.data.selector);
@@ -35,14 +38,14 @@ export default function IsolatedPreview() {
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
-  // Load template data (ONLY metadata, NOT initial json_config)
+  // Load template metadata (once)
   useEffect(() => {
     if (!templateId) return;
     fetch(`/api/templates/${templateId}`)
       .then(res => res.json())
       .then(data => {
         setTemplate(data);
-        // DO NOT set jsonConfig here – wait for layout from parent
+        // Don't set jsonConfig here – wait for layout from parent
         setFallbackDesign(data.design?.designSettings);
         setLoading(false);
       })
@@ -98,12 +101,15 @@ export default function IsolatedPreview() {
     }
   }, [template]);
 
-  if (loading || !jsonConfig) {
+  // Wait for both layout and custom data (or fallback to template demo data after a timeout)
+  const isReady = !loading && jsonConfig !== null; // we render as soon as layout is received
+  if (!isReady) {
     return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement du thème…</div>;
   }
   if (!template) return <div style={{ padding: '2rem', textAlign: 'center' }}>Aucune donnée</div>;
 
-  const demoData = template.demo_data || {};
+  // Use custom data if available, otherwise fallback to template's demo_data
+  const demoData = customData || template.demo_data || {};
   const processedConfig = replaceVariables(jsonConfig, demoData);
   const homePage = processedConfig.pages?.home || processedConfig.pages?.[Object.keys(processedConfig.pages || {})[0]];
   if (!homePage) return <div style={{ padding: '2rem', textAlign: 'center' }}>Aucune page trouvée.</div>;

@@ -22,6 +22,7 @@ import LiveColorEditor from '@/components/store/LiveColorEditor/LiveColorEditor'
 import LayoutModal from '@/components/store/LayoutModal/LayoutModal';
 import SubdomainModal from '@/components/store/SubdomainModal/SubdomainModal';
 import StoreSettingsModal from '@/components/store/StoreSettingsModal/StoreSettingsModal';
+import LiveImageEditor from '@/components/store/LiveImageEditor/LiveImageEditor';
 
 export default function StoreDetailPage() {
   const params = useParams();
@@ -30,6 +31,9 @@ export default function StoreDetailPage() {
   const [settingsModalMode, setSettingsModalMode] = useState<'profile' | 'logo' | 'hours' | 'social' | 'location' | null>(null);
   const [storeData, setStoreData] = useState<any>(null);
   const [storeLoading, setStoreLoading] = useState(true);
+  const [showImageEditor, setShowImageEditor] = useState(false);
+
+
   const [storeError, setStoreError] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<
     'template' | 'products' | 'addProduct' | 'categories' | 'promotions' | 'members' | null>
@@ -92,6 +96,50 @@ const [showLiveEditor, setShowLiveEditor] = useState(false);
     // Simpler: the list modal will fetch fresh data each time it opens.
     // So nothing to do here unless you want to emit an event.
   };
+
+  // Add this function (extracted from the existing useEffect)
+const fetchStoreData = async () => {
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      // router.push('/login');
+      return;
+    }
+
+    const response = await fetch(`/api/store/${storeId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (response.status === 401) {
+      localStorage.removeItem('token');
+      // router.push('/login');
+      return;
+    }
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'Erreur lors du chargement de la boutique');
+    }
+
+    const data = await response.json();
+    setStoreData(data);
+    if (data.color_config) {
+      setColorConfig(data.color_config.designSettings || null);
+    }
+    setCurrentTemplateId(data.template_id || null);   // adjust field name if needed
+  } catch (err: any) {
+    setStoreError(err.message);
+  } finally {
+    setStoreLoading(false);
+  }
+};
+
+// Then replace the useEffect that fetches store data:
+useEffect(() => {
+  if (storeId) {
+    fetchStoreData();
+  }
+}, [storeId, router]);
 
   const handleSaveColors = async (newDesign: DesignSettings) => {
   const token = localStorage.getItem('token');
@@ -816,6 +864,7 @@ const handleApplyTemplate = async (templateId: string) => {
               else if (actionId === 'subdomain') setShowSubdomainModal(true);
                 else if (actionId === 'edit-profile') setSettingsModalMode('profile');
               else if (actionId === 'logo-cover') setSettingsModalMode('logo');
+
               else if (actionId === 'opening-hours') setSettingsModalMode('hours');
               else if (actionId === 'social-links') setSettingsModalMode('social');
               else if (actionId === 'location') setSettingsModalMode('location');
@@ -862,6 +911,18 @@ const handleApplyTemplate = async (templateId: string) => {
     onClose={() => setActiveModal(null)}
     storeId={storeId as string}
     onProductAdded={handleProductAdded}
+  />
+)}
+
+{showImageEditor && (
+  <LiveImageEditor
+    isOpen={true}
+    onClose={() => setShowImageEditor(false)}
+    storeId={storeId as string}
+    onSave={() => {
+      fetchStoreData();       // refresh store data (content may include updated data_config indirectly)
+      fetchCurrentTemplate(); // optional, to refresh the active template data
+    }}
   />
 )}
 
