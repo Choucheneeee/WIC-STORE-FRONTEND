@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Store, Eye, Edit, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Store, Eye, Edit, Trash2, Loader2 } from "lucide-react";
 import CreateStoreModal from "./CreateStoreModal";
 
-// ─── Shape mirrors backend AdminStoreRow ──────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────────
 interface StoreRow {
   id: number;
   name: string;
@@ -29,7 +30,84 @@ function SkeletonRow() {
   );
 }
 
+// ─── Status toggle button ─────────────────────────────────────────────────────
+function StatusToggle({
+  storeId,
+  isActive,
+  onToggled,
+}: {
+  storeId: number;
+  isActive: boolean;
+  onToggled: (id: number, newStatus: boolean) => void;
+}) {
+  const [loading, setLoading] = useState(false);
+
+  const handleClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (loading) return;
+
+    const nextStatus = !isActive;
+
+    // Optimistic update first
+    onToggled(storeId, nextStatus);
+    setLoading(true);
+
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`/api/admin/stores/${storeId}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ is_active: nextStatus }),
+      });
+
+      if (!res.ok) {
+        // Revert on failure
+        onToggled(storeId, isActive);
+        console.error("Failed to update store status");
+      }
+    } catch {
+      // Revert on network error
+      onToggled(storeId, isActive);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleClick}
+      disabled={loading}
+      title={isActive ? "Click to deactivate" : "Click to activate"}
+      className={[
+        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold",
+        "border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1",
+        loading
+          ? "opacity-60 cursor-wait"
+          : "cursor-pointer hover:opacity-80 active:scale-95",
+        isActive
+          ? "bg-green-50 text-green-700 border-green-200 hover:bg-green-100 focus:ring-green-400"
+          : "bg-red-50 text-red-600 border-red-200 hover:bg-red-100 focus:ring-red-400",
+      ].join(" ")}
+    >
+      {loading ? (
+        <Loader2 className="h-3 w-3 animate-spin" />
+      ) : (
+        <span className={[
+          "w-1.5 h-1.5 rounded-full flex-shrink-0",
+          isActive ? "bg-green-500" : "bg-red-400",
+        ].join(" ")} />
+      )}
+      {isActive ? "Active" : "Inactive"}
+    </button>
+  );
+}
+
+// ─── Main table ───────────────────────────────────────────────────────────────
 export default function StoresTable() {
+  const router = useRouter();
   const [stores, setStores] = useState<StoreRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,40 +118,38 @@ export default function StoresTable() {
       setLoading(true);
       setError(null);
 
-      const token = localStorage.getItem('token');
-      if (!token) {
-        setError('Not authenticated');
-        return;
-      }
+      const token = localStorage.getItem("token");
+      if (!token) { setError("Not authenticated"); return; }
 
-      const res = await fetch('/api/admin/stores', {
+      const res = await fetch("/api/admin/stores", {
         headers: { Authorization: `Bearer ${token}` },
       });
-
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.message || data.error || 'Failed to load stores');
+        setError(data.message || data.error || "Failed to load stores");
         return;
       }
 
-      // Backend wraps in { success, data: [...] }
       setStores(Array.isArray(data.data) ? data.data : []);
     } catch {
-      setError('Could not reach the server');
+      setError("Could not reach the server");
     } finally {
       setLoading(false);
     }
   };
 
-  // Load on mount
-  useEffect(() => {
-    fetchStores();
-  }, []);
+  useEffect(() => { fetchStores(); }, []);
+
+  /** Called by StatusToggle — applies the new status to local state */
+  const handleStatusToggled = (id: number, newStatus: boolean) => {
+    setStores((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, is_active: newStatus } : s))
+    );
+  };
 
   const handleDeleteStore = (id: number) => {
-    if (confirm('Delete this store permanently? This will also remove all associated products and admins.')) {
-      // Optimistic removal — a DELETE API can be wired here in a future sprint
+    if (confirm("Delete this store permanently? This will also remove all associated products and admins.")) {
       setStores((prev) => prev.filter((s) => s.id !== id));
     }
   };
@@ -124,7 +200,7 @@ export default function StoresTable() {
               </tr>
             )}
 
-            {/* Real data */}
+            {/* Data rows */}
             {!loading && stores.map((store) => (
               <tr key={store.id} className="hover:bg-gray-50 transition">
                 <td className="px-5 py-3 whitespace-nowrap font-medium">
@@ -141,22 +217,29 @@ export default function StoresTable() {
                   <div className="text-xs text-gray-400">{store.email}</div>
                 </td>
                 <td className="px-5 py-3 whitespace-nowrap">{store.product_count}</td>
+
+                {/* ── Status toggle ── */}
                 <td className="px-5 py-3 whitespace-nowrap">
-                  <span className={`px-2 py-1 text-xs rounded-full font-medium ${
-                    store.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                  }`}>
-                    {store.is_active ? 'active' : 'inactive'}
-                  </span>
+                  <StatusToggle
+                    storeId={store.id}
+                    isActive={store.is_active}
+                    onToggled={handleStatusToggled}
+                  />
                 </td>
+
                 <td className="px-5 py-3 whitespace-nowrap text-gray-500">
-                  {new Date(store.created_at).toLocaleDateString('fr-TN', {
-                    year: 'numeric', month: 'short', day: 'numeric',
+                  {new Date(store.created_at).toLocaleDateString("fr-TN", {
+                    year: "numeric", month: "short", day: "numeric",
                   })}
                 </td>
                 <td className="px-5 py-3 whitespace-nowrap">
                   <div className="flex gap-2">
-                    <button className="p-1 rounded-md hover:bg-gray-100" title="View">
-                      <Eye className="h-4 w-4 text-gray-600" />
+                    <button
+                      onClick={() => router.push(`/admin/stores/${store.id}`)}
+                      className="p-1 rounded-md hover:bg-[#EBF2FC] transition"
+                      title="View store details"
+                    >
+                      <Eye className="h-4 w-4 text-[#1A4D8C]" />
                     </button>
                     <button className="p-1 rounded-md hover:bg-gray-100" title="Edit">
                       <Edit className="h-4 w-4 text-[#1A4D8C]" />
