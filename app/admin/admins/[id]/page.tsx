@@ -9,10 +9,11 @@ import {
   CheckCircle,
   XCircle,
   Store,
-  MapPin,
   Package,
   Users,
-  Tag,
+  Loader2,
+  ToggleLeft,
+  ToggleRight,
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -120,6 +121,7 @@ export default function AdminOwnerDetailPage() {
   const [data,    setData]    = useState<OwnerDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState<string | null>(null);
+  const [toggling, setToggling] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -135,6 +137,47 @@ export default function AdminOwnerDetailPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // ── Toggle owner active / inactive ───────────────────────────────────────────
+  const handleToggleOwnerStatus = async () => {
+    if (!data?.owner || toggling) return;
+
+    const nextStatus = !data.owner.is_active;
+    const label = nextStatus ? "activate" : "deactivate";
+    if (!confirm(`Are you sure you want to ${label} this store owner?`)) return;
+
+    // Optimistic update
+    setData((prev) =>
+      prev ? { ...prev, owner: { ...prev.owner, is_active: nextStatus } } : prev
+    );
+    setToggling(true);
+
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`/api/admin/users/${id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ is_active: nextStatus }),
+      });
+
+      if (!res.ok) {
+        // Revert on failure
+        setData((prev) =>
+          prev ? { ...prev, owner: { ...prev.owner, is_active: !nextStatus } } : prev
+        );
+      }
+    } catch {
+      // Revert on network error
+      setData((prev) =>
+        prev ? { ...prev, owner: { ...prev.owner, is_active: !nextStatus } } : prev
+      );
+    } finally {
+      setToggling(false);
+    }
+  };
 
   const owner  = data?.owner;
   const stores = data?.stores ?? [];
@@ -179,6 +222,7 @@ export default function AdminOwnerDetailPage() {
       ) : owner && (
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
+            {/* Left: avatar + name + status badge */}
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-xl bg-[#EBF2FC] flex items-center justify-center flex-shrink-0 text-[#1A4D8C] text-2xl font-bold">
                 {owner.name ? owner.name.charAt(0).toUpperCase() : "?"}
@@ -186,16 +230,46 @@ export default function AdminOwnerDetailPage() {
               <div>
                 <h1 className="text-2xl font-bold text-[#1A4D8C]">{owner.name ?? "—"}</h1>
                 <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                  {/* Status badge — updates instantly on toggle */}
                   <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                     owner.is_active ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
                   }`}>
-                    {owner.is_active ? <CheckCircle className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
+                    {owner.is_active
+                      ? <CheckCircle className="h-3 w-3" />
+                      : <XCircle className="h-3 w-3" />}
                     {owner.is_active ? "Active" : "Inactive"}
                   </span>
                   <span className="text-xs text-gray-400">Store Owner · ID #{owner.id}</span>
                 </div>
               </div>
             </div>
+
+            {/* Right: Activate / Deactivate button */}
+            <button
+              onClick={handleToggleOwnerStatus}
+              disabled={toggling}
+              className={[
+                "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold",
+                "border-2 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2",
+                toggling ? "opacity-60 cursor-wait" : "cursor-pointer",
+                owner.is_active
+                  ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100 focus:ring-red-400"
+                  : "bg-green-50 text-green-700 border-green-200 hover:bg-green-100 focus:ring-green-400",
+              ].join(" ")}
+            >
+              {toggling ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : owner.is_active ? (
+                <ToggleLeft className="h-4 w-4" />
+              ) : (
+                <ToggleRight className="h-4 w-4" />
+              )}
+              {toggling
+                ? "Updating…"
+                : owner.is_active
+                ? "Deactivate Owner"
+                : "Activate Owner"}
+            </button>
           </div>
         </div>
       )}
@@ -238,7 +312,7 @@ export default function AdminOwnerDetailPage() {
         </div>
       )}
 
-      {/* ── Stores section ── */}
+      
       
       {/* ── Stores summary table ── */}
       {!loading && stores.length > 0 && (
