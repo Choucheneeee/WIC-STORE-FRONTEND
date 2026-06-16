@@ -5,7 +5,7 @@ interface LiveImageEditorProps {
   isOpen: boolean;
   onClose: () => void;
   storeId: string;
-  onSave: () => void;
+  onSave: () => void; // refresh parent
 }
 
 type ImageField = {
@@ -21,10 +21,15 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
   const [images, setImages] = useState<ImageField[]>([]);
   const [uploading, setUploading] = useState<Record<string, boolean>>({});
 
-  // Helper to recursively extract all image fields from an object
+  // Recursive function to extract all image fields, excluding product images
   const extractImageFields = (obj: any, pathPrefix = ''): ImageField[] => {
     let results: ImageField[] = [];
     if (!obj || typeof obj !== 'object') return results;
+
+    // Skip product images (exclude paths containing 'products' or 'items')
+    if (pathPrefix.includes('products') || pathPrefix.includes('items')) {
+      return results;
+    }
 
     if (Array.isArray(obj)) {
       obj.forEach((item, idx) => {
@@ -33,8 +38,14 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
     } else {
       for (const [key, value] of Object.entries(obj)) {
         const newPath = pathPrefix ? `${pathPrefix}.${key}` : key;
-        if (key === 'image' && typeof value === 'string' && value.startsWith('http')) {
-          results.push({ path: newPath, currentUrl: value });
+        if (key === 'image' && typeof value === 'string') {
+          const isImage = value.match(/\.(jpg|jpeg|png|gif|webp|svg|bmp|ico)/i) ||
+                          value.startsWith('/demo/') ||
+                          value.startsWith('/uploads/') ||
+                          value.startsWith('http');
+          if (isImage) {
+            results.push({ path: newPath, currentUrl: value });
+          }
         } else if (typeof value === 'object') {
           results.push(...extractImageFields(value, newPath));
         }
@@ -43,38 +54,60 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
     return results;
   };
 
-  // Fetch tempstore data and extract images
+  // Fetch store and tempstore data
   useEffect(() => {
     if (!isOpen) return;
     setLoading(true);
     const token = localStorage.getItem('token');
-    fetch(`/api/store/${storeId}/tempstore`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(res => res.json())
-      .then(data => {
-        const dataConfig = data.data_config || {};
+    Promise.all([
+      fetch(`/api/store/${storeId}`, { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(`/api/store/${storeId}/tempstore`, { headers: { Authorization: `Bearer ${token}` } })
+    ])
+      .then(async ([storeRes, tempRes]) => {
+        const storeData = await storeRes.json();
+        const tempData = await tempRes.json();
+
+        // Extract logo from store content
+        const logoFromStore = storeData.content?.logo || storeData.content?.logo_url || '';
+
+        // Extract all image fields from data_config
+        const dataConfig = tempData.data_config || {};
         const imageFields = extractImageFields(dataConfig);
+
+        // ALWAYS add a logo entry (even if empty) so the user can upload one
+        const logoEntry: ImageField = {
+          path: 'logo',
+          currentUrl: logoFromStore,
+        };
+        // Replace if already exists, otherwise insert at top
+        const existingIndex = imageFields.findIndex(img => img.path === 'logo');
+        if (existingIndex >= 0) {
+          imageFields[existingIndex] = logoEntry;
+        } else {
+          imageFields.unshift(logoEntry);
+        }
+
         setImages(imageFields);
         setLoading(false);
       })
-      .catch(err => {
+      .catch((err) => {
+        console.error('Fetch error:', err);
         setError(err.message);
         setLoading(false);
       });
   }, [isOpen, storeId]);
 
   const uploadImage = async (file: File, path: string) => {
-    setUploading(prev => ({ ...prev, [path]: true }));
+    setUploading((prev) => ({ ...prev, [path]: true }));
     const formData = new FormData();
     formData.append('file', file);
     try {
-      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
-      const uploadData = await uploadRes.json();
-      if (uploadData.url) {
-        setImages(prev =>
-          prev.map(img =>
-            img.path === path ? { ...img, newUrl: uploadData.url } : img
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.url) {
+        setImages((prev) =>
+          prev.map((img) =>
+            img.path === path ? { ...img, newUrl: data.url } : img
           )
         );
       } else {
@@ -83,13 +116,13 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
     } catch (err) {
       setError("Erreur lors de l'upload");
     } finally {
-      setUploading(prev => ({ ...prev, [path]: false }));
+      setUploading((prev) => ({ ...prev, [path]: false }));
     }
   };
 
   const resetImage = (path: string) => {
-    setImages(prev =>
-      prev.map(img =>
+    setImages((prev) =>
+      prev.map((img) =>
         img.path === path ? { ...img, newUrl: undefined } : img
       )
     );
@@ -99,24 +132,41 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
     setSaving(true);
     setError('');
     const token = localStorage.getItem('token');
+
+    let logoUpdate: string | null = null;
     const imageUpdates: Record<string, string> = {};
-    images.forEach(img => {
+
+    images.forEach((img) => {
       if (img.newUrl) {
-        imageUpdates[img.path] = img.newUrl;
+        if (img.path === 'logo') {
+          logoUpdate = img.newUrl;
+        } else {
+          imageUpdates[img.path] = img.newUrl;
+        }
       }
     });
-    if (Object.keys(imageUpdates).length === 0) {
-      onClose();
-      setSaving(false);
-      return;
-    }
+
     try {
-      const res = await fetch(`/api/store/${storeId}/tempstore/images`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ imageUpdates }),
-      });
-      if (!res.ok) throw new Error('Erreur lors de la mise à jour');
+      // 1. Update logo via /settings endpoint (updates store.content.logo)
+      if (logoUpdate) {
+        const res = await fetch(`/api/store/${storeId}/settings`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ logo: logoUpdate }),
+        });
+        if (!res.ok) throw new Error('Failed to update logo');
+      }
+
+      // 2. Update other images via /tempstore/images endpoint
+      if (Object.keys(imageUpdates).length > 0) {
+        const res = await fetch(`/api/store/${storeId}/tempstore/images`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ imageUpdates }),
+        });
+        if (!res.ok) throw new Error('Failed to update images');
+      }
+
       onSave();
       onClose();
     } catch (err: any) {
@@ -138,41 +188,49 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
           {error && <div className="error-message">{error}</div>}
           {!loading && (
             <div className="images-grid">
-              {images.map(img => (
-                <div key={img.path} className="image-card">
-                  <div className="image-preview">
-                    <img src={displayedUrl(img)} alt={img.path} />
-                    {img.newUrl && <div className="badge">Nouveau</div>}
-                  </div>
-                  <div className="image-info">
-                    <code className="path">{img.path}</code>
-                    <div className="actions">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        id={`upload-${img.path}`}
-                        style={{ display: 'none' }}
-                        onChange={e => {
-                          const file = e.target.files?.[0];
-                          if (file) uploadImage(file, img.path);
-                        }}
-                      />
-                      <button
-                        className="upload-btn"
-                        onClick={() => document.getElementById(`upload-${img.path}`)?.click()}
-                        disabled={uploading[img.path]}
-                      >
-                        {uploading[img.path] ? 'Upload...' : 'Changer'}
-                      </button>
-                      {img.newUrl && (
-                        <button className="reset-btn" onClick={() => resetImage(img.path)}>
-                          Réinitialiser
-                        </button>
+              {images.length === 0 ? (
+                <div>Aucune image trouvée dans ce template.</div>
+              ) : (
+                images.map((img) => (
+                  <div key={img.path} className="image-card">
+                    <div className="image-preview">
+                      {displayedUrl(img) ? (
+                        <img src={displayedUrl(img)} alt={img.path} />
+                      ) : (
+                        <div className="no-image-placeholder">Aucune image</div>
                       )}
+                      {img.newUrl && <div className="badge">Nouveau</div>}
+                    </div>
+                    <div className="image-info">
+                      <code className="path">{img.path === 'logo' ? '🏷️ Logo' : img.path}</code>
+                      <div className="actions">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          id={`upload-${img.path}`}
+                          style={{ display: 'none' }}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) uploadImage(file, img.path);
+                          }}
+                        />
+                        <button
+                          className="upload-btn"
+                          onClick={() => document.getElementById(`upload-${img.path}`)?.click()}
+                          disabled={uploading[img.path]}
+                        >
+                          {uploading[img.path] ? 'Upload...' : 'Changer'}
+                        </button>
+                        {img.newUrl && (
+                          <button className="reset-btn" onClick={() => resetImage(img.path)}>
+                            Réinitialiser
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           )}
         </div>
@@ -212,7 +270,7 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
         }
         .images-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
           gap: 1.5rem;
         }
         .image-card {
@@ -232,11 +290,16 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
           align-items: center;
           justify-content: center;
           height: 200px;
+          padding: 0.5rem;
         }
         .image-preview img {
           max-width: 100%;
           max-height: 100%;
           object-fit: contain;
+        }
+        .no-image-placeholder {
+          color: #94a3b8;
+          font-size: 0.8rem;
         }
         .badge {
           position: absolute;
@@ -263,7 +326,8 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
           display: flex;
           gap: 0.5rem;
         }
-        .upload-btn, .reset-btn {
+        .upload-btn,
+        .reset-btn {
           padding: 0.4rem 0.8rem;
           border-radius: 8px;
           font-size: 0.75rem;
@@ -292,7 +356,8 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
           justify-content: flex-end;
           gap: 1rem;
         }
-        .btn-cancel, .btn-save {
+        .btn-cancel,
+        .btn-save {
           padding: 0.5rem 1rem;
           border-radius: 8px;
           border: none;
@@ -310,7 +375,8 @@ export default function LiveImageEditor({ isOpen, onClose, storeId, onSave }: Li
         .btn-save:disabled {
           opacity: 0.6;
         }
-        .loading-placeholder, .error-message {
+        .loading-placeholder,
+        .error-message {
           text-align: center;
           padding: 2rem;
           color: #64748b;

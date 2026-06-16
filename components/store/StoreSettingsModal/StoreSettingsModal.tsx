@@ -20,6 +20,9 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
   const [uploadingCover, setUploadingCover] = useState(false);
   const [demoHeroImage, setDemoHeroImage] = useState('');
   const [demoCoverImage, setDemoCoverImage] = useState('');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logo, setLogo] = useState('');
+  const [demoLogo, setDemoLogo] = useState('');
   // Form state
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
@@ -296,10 +299,129 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
             {!coverImage && demoCoverImage && 'Image de démo du template. Téléchargez la vôtre pour la remplacer.'}
           </p>
         </div>
+
+        <div className="ss-image-card">
+  <label>🏷️ Logo de la boutique</label>
+  <div className="ss-upload-area">
+    <div className="image-preview-container">
+      {(logo || demoLogo) ? (
+        <img src={logo || demoLogo} alt="Logo" className="preview-img" />
+      ) : (
+        <div className="no-image-placeholder">Aucun logo</div>
+      )}
+      {logo && (
+        <button type="button" onClick={() => setLogo('')} className="remove-img">✖</button>
+      )}
+    </div>
+    <input type="file" accept="image/*" style={{ display: 'none' }} id="logo-upload"
+      onChange={async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploadingLogo(true);
+        const formData = new FormData();
+        formData.append('file', file);
+        try {
+          const res = await fetch('/api/upload', { method: 'POST', body: formData });
+          const data = await res.json();
+          if (data.url) setLogo(data.url);
+        } catch (err) { setError("Erreur lors de l'upload"); }
+        finally { setUploadingLogo(false); }
+      }}
+    />
+    <button type="button" className="upload-btn" onClick={() => document.getElementById('logo-upload')?.click()} disabled={uploadingLogo}>
+      {uploadingLogo ? 'Upload...' : 'Choisir un logo'}
+    </button>
+  </div>
+  <p className="hint">{!logo && demoLogo ? 'Logo de démo du template.' : ''}</p>
+</div>
       </div>
     </div>
   );
-      case 'social':
+      case 'hours': {
+  // Define explicit order: Monday to Sunday
+  type DayKey = keyof typeof openingHours;
+  const orderedDays: DayKey[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+
+  // French labels
+  const dayLabels: Record<DayKey, string> = {
+    monday: 'Lundi',
+    tuesday: 'Mardi',
+    wednesday: 'Mercredi',
+    thursday: 'Jeudi',
+    friday: 'Vendredi',
+    saturday: 'Samedi',
+    sunday: 'Dimanche',
+  };
+
+  // Helper to get status and times for a given day
+  const getDayStatus = (day: DayKey) => {
+    const val = openingHours[day] || '';
+    const isOpen = val !== 'Closed' && val !== '';
+    let start = '09:00', end = '18:00';
+    if (isOpen) {
+      const parts = val.split('-');
+      if (parts.length === 2) {
+        start = parts[0].trim();
+        end = parts[1].trim();
+      }
+    }
+    return { isOpen, start, end };
+  };
+
+  // Update a day's value
+  const updateDay = (day: DayKey, isOpen: boolean, start?: string, end?: string) => {
+    const newVal = isOpen ? `${start || '09:00'}-${end || '18:00'}` : 'Closed';
+    setOpeningHours(prev => ({ ...prev, [day]: newVal }));
+  };
+
+  return (
+    <div className="ss-form-section">
+      <div className="ss-hours-grid">
+        {orderedDays.map((day) => {
+          const { isOpen, start, end } = getDayStatus(day);
+          return (
+            <div key={day} className="ss-hour-item">
+              <label className="ss-day-label">{dayLabels[day]}</label>
+              <div className="ss-hour-controls">
+                <label className="ss-toggle-label">
+                  <input
+                    type="checkbox"
+                    checked={isOpen}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      if (checked) {
+                        updateDay(day, true, start || '09:00', end || '18:00');
+                      } else {
+                        updateDay(day, false);
+                      }
+                    }}
+                  />
+                  <span>{isOpen ? 'Ouvert' : 'Fermé'}</span>
+                </label>
+                {isOpen && (
+                  <div className="ss-time-range">
+                    <input
+                      type="time"
+                      value={start}
+                      onChange={(e) => updateDay(day, true, e.target.value, end)}
+                    />
+                    <span className="ss-time-separator">—</span>
+                    <input
+                      type="time"
+                      value={end}
+                      onChange={(e) => updateDay(day, true, start, e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+} 
+        case 'social':
         return (
           <div className="ss-form-section">
             <div className="ss-social-grid">
@@ -531,6 +653,42 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
           padding: 1.5rem;
           transition: box-shadow 0.2s;
         }
+          /* Hours – toggle & time inputs */
+.ss-hour-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+}
+.ss-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.ss-toggle-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+.ss-time-range {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ss-time-range input[type="time"] {
+  padding: 0.3rem 0.4rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  width: 100px;
+}
+.ss-time-separator {
+  color: #94a3b8;
+  font-weight: 300;
+}
         .ss-image-preview {
           position: relative;
           margin-top: 1rem;

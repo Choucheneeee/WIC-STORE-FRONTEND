@@ -41,11 +41,10 @@ export default function IsolatedPreview() {
   // Load template metadata (once)
   useEffect(() => {
     if (!templateId) return;
-    fetch(`/api/templates/${templateId}`)
+    fetch(`/api/templates/${templateId}?t=${Date.now()}`)
       .then(res => res.json())
       .then(data => {
         setTemplate(data);
-        // Don't set jsonConfig here – wait for layout from parent
         setFallbackDesign(data.design?.designSettings);
         setLoading(false);
       })
@@ -111,6 +110,8 @@ export default function IsolatedPreview() {
   // Use custom data if available, otherwise fallback to template's demo_data
   const demoData = customData || template.demo_data || {};
   const processedConfig = replaceVariables(jsonConfig, demoData);
+  console.log('Processed config home sections:', processedConfig.pages.home.sections);
+
   const homePage = processedConfig.pages?.home || processedConfig.pages?.[Object.keys(processedConfig.pages || {})[0]];
   if (!homePage) return <div style={{ padding: '2rem', textAlign: 'center' }}>Aucune page trouvée.</div>;
 

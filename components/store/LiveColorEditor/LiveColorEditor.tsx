@@ -79,37 +79,51 @@ export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: Li
   if (dataConfig) {
     iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DATA', data: dataConfig }, '*');
   }
+  console.log('Sending UPDATE_DATA with:', dataConfig);
 };
 
   // Fetch store data (design and layout)
   useEffect(() => {
-    if (!isOpen) return;
-    setLoading(true);
-    const token = localStorage.getItem('token');
-    fetch(`/api/store/${storeId}/tempstore`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(res => res.ok ? res.json() : Promise.reject('Failed to load store data'))
-      .then(data => {
-        setTemplateId(data.templateId);
-        setJsonConfig(data.json_config);               // store layout
-        const designFromStore = data.design?.designSettings;
-        if (designFromStore) {
-          setDesign(designFromStore);
-          setDataConfig(data.data_config);
-        } else {
-          console.warn('No saved design, using defaults');
-          setDesign(DEFAULT_DESIGN);
-        }
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        setError(err.message || 'Failed to load');
+  if (!isOpen) return;
+  setLoading(true);
+  const token = localStorage.getItem('token');
+  Promise.all([
+    fetch(`/api/store/${storeId}`, { headers: { Authorization: `Bearer ${token}` } }),
+    fetch(`/api/store/${storeId}/tempstore`, { headers: { Authorization: `Bearer ${token}` } })
+  ])
+    .then(async ([storeRes, tempRes]) => {
+      const storeData = await storeRes.json();
+      const tempData = await tempRes.json();
+      setTemplateId(tempData.templateId);
+      setJsonConfig(tempData.json_config);
+      
+      // Merge logo into data_config if missing
+      let dataConfig = tempData.data_config || {};
+      const logoFromStore = storeData.content?.logo || storeData.content?.logo_url || '';
+      if (logoFromStore && !dataConfig.store?.logo_url) {
+        dataConfig = {
+          ...dataConfig,
+          store: {
+            ...(dataConfig.store || {}),
+            logo_url: logoFromStore,
+          },
+        };
+      }
+      setDataConfig(dataConfig);
+      
+      const designFromStore = tempData.design?.designSettings;
+      if (designFromStore) {
+        setDesign(designFromStore);
+      } else {
         setDesign(DEFAULT_DESIGN);
-        setLoading(false);
-      });
-  }, [isOpen, storeId]);
+      }
+      setLoading(false);
+    })
+    .catch(err => {
+      setError(err.message);
+      setLoading(false);
+    });
+}, [isOpen, storeId]);
 
   // Send data when design or jsonConfig changes (e.g., after initial load)
   useEffect(() => {
@@ -118,14 +132,14 @@ export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: Li
 
   // Listen for PREVIEW_READY from iframe
   useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (event.data.type === 'PREVIEW_READY' && iframeRef.current?.contentWindow) {
-        sendToIframe();
-      }
-    };
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, [design, jsonConfig]);
+  const handleMessage = (event: MessageEvent) => {
+    if (event.data.type === 'PREVIEW_READY' && iframeRef.current?.contentWindow) {
+      sendToIframe();
+    }
+  };
+  window.addEventListener('message', handleMessage);
+  return () => window.removeEventListener('message', handleMessage);
+}, [design, jsonConfig, dataConfig]); // <-- added dataConfig
 
   // Send data on iframe load
   useEffect(() => {

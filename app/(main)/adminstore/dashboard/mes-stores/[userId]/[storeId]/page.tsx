@@ -862,8 +862,10 @@ const handleApplyTemplate = async (templateId: string) => {
               else if (actionId === 'layout') setShowLayoutModal(true);
 
               else if (actionId === 'subdomain') setShowSubdomainModal(true);
-                else if (actionId === 'edit-profile') setSettingsModalMode('profile');
-              else if (actionId === 'logo-cover') setSettingsModalMode('logo');
+              else if (actionId === 'edit-profile') setSettingsModalMode('profile');
+              else if (actionId === 'logo-cover') setShowImageEditor(true);
+
+
 
               else if (actionId === 'opening-hours') setSettingsModalMode('hours');
               else if (actionId === 'social-links') setSettingsModalMode('social');
@@ -920,8 +922,8 @@ const handleApplyTemplate = async (templateId: string) => {
     onClose={() => setShowImageEditor(false)}
     storeId={storeId as string}
     onSave={() => {
-      fetchStoreData();       // refresh store data (content may include updated data_config indirectly)
-      fetchCurrentTemplate(); // optional, to refresh the active template data
+      fetchStoreData();
+      fetchCurrentTemplate();
     }}
   />
 )}

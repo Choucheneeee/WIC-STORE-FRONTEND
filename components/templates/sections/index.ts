@@ -31,6 +31,9 @@ export { default as CTA_BAND_COFFEE } from "./CTA_BAND_COFFEE";
 export { default as FOOTER_COFFEE } from "./FOOTER_COFFEE";
 export { CoffeeBean } from "./CoffeeBean";
 
+export { default as OpeningHours } from './OpeningHours';
+
+export { default as Div } from './Div';
 export { HeroParapharma } from './HeroParapharma';
 export { TrustBar } from './TrustBar';
 export { CategoriesSection } from './CategoriesSection';

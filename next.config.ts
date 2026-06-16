@@ -1,6 +1,17 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+        port: '3000',
+        pathname: '/uploads/**',
+      },
+      // Add other external hosts here if needed
+    ],
+  },
   reactStrictMode: false,
   // NOTE: The global /api/:path* rewrite was removed.
   // All API routes are handled by local Next.js proxy files under app/api/.
