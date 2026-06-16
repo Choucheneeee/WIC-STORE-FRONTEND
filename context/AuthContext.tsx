@@ -67,12 +67,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Redirect to the correct dashboard based on user_type.
     // Explicit map — every user_type points to a page that is confirmed to exist.
     const DASHBOARD_ROUTES: Record<string, string> = {
-      adminstore: '/adminstore/dashboard/mes-stores',
-      superadmin: '/admin/dashboard',
+      adminstore:      '/adminstore/dashboard/mes-stores',
+      superadmin:      '/admin/dashboard',
+      store_employee:  '/employee/dashboard',
     };
 
     const destination = DASHBOARD_ROUTES[userFromResponse.user_type]
-      ?? '/adminstore/dashboard/mes-stores'; // safe fallback for any unknown type
+      ?? '/adminstore/dashboard/mes-stores';
 
     router.push(destination);
   };
