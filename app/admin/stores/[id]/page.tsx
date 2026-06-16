@@ -15,6 +15,9 @@ import {
   CheckCircle,
   XCircle,
   Eye,
+  Loader2,
+  ToggleLeft,
+  ToggleRight,
 } from "lucide-react";
 import EmployeeModal, { type EmployeeModalData } from "@/components/AdminWic/EmployeeModal";
 import ProductModal,  { type ProductModalData  } from "@/components/AdminWic/ProductModal";
@@ -69,6 +72,7 @@ export default function AdminStoreDetailPage() {
   const [store,   setStore]   = useState<StoreDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState<string | null>(null);
+  const [toggling, setToggling] = useState(false);  // status toggle in-flight
 
   // ── Modal state ──────────────────────────────────────────────────────────────
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeModalData | null>(null);
@@ -88,6 +92,41 @@ export default function AdminStoreDetailPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // ── Toggle store active / inactive ───────────────────────────────────────────
+  const handleToggleStatus = async () => {
+    if (!store || toggling) return;
+
+    const nextStatus = !store.is_active;
+    const label = nextStatus ? "activate" : "deactivate";
+    if (!confirm(`Are you sure you want to ${label} this store?`)) return;
+
+    // Optimistic update
+    setStore((prev) => prev ? { ...prev, is_active: nextStatus } : prev);
+    setToggling(true);
+
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`/api/admin/stores/${id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ is_active: nextStatus }),
+      });
+
+      if (!res.ok) {
+        // Revert on failure
+        setStore((prev) => prev ? { ...prev, is_active: !nextStatus } : prev);
+      }
+    } catch {
+      // Revert on network error
+      setStore((prev) => prev ? { ...prev, is_active: !nextStatus } : prev);
+    } finally {
+      setToggling(false);
+    }
+  };
 
   return (
     <>
@@ -152,17 +191,47 @@ export default function AdminStoreDetailPage() {
                   </div>
                 </div>
               </div>
-              {store.subdomain && (
-                <a
-                  href={`https://${store.subdomain}.wicstore.com`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#EBF2FC] text-[#1A4D8C] rounded-lg text-sm font-semibold hover:bg-[#1A4D8C] hover:text-white transition"
+
+              {/* ── Right: toggle button + visit link ── */}
+              <div className="flex items-center gap-3 flex-wrap">
+                <button
+                  onClick={handleToggleStatus}
+                  disabled={toggling}
+                  className={[
+                    "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold",
+                    "border-2 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2",
+                    toggling ? "opacity-60 cursor-wait" : "cursor-pointer",
+                    store.is_active
+                      ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100 focus:ring-red-400"
+                      : "bg-green-50 text-green-700 border-green-200 hover:bg-green-100 focus:ring-green-400",
+                  ].join(" ")}
                 >
-                  <Globe className="h-4 w-4" />
-                  Visit Store ↗
-                </a>
-              )}
+                  {toggling ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : store.is_active ? (
+                    <ToggleLeft className="h-4 w-4" />
+                  ) : (
+                    <ToggleRight className="h-4 w-4" />
+                  )}
+                  {toggling
+                    ? "Updating…"
+                    : store.is_active
+                    ? "Deactivate Store"
+                    : "Activate Store"}
+                </button>
+
+                {store.subdomain && (
+                  <a
+                    href={`https://${store.subdomain}.wicstore.com`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#EBF2FC] text-[#1A4D8C] rounded-lg text-sm font-semibold hover:bg-[#1A4D8C] hover:text-white transition"
+                  >
+                    <Globe className="h-4 w-4" />
+                    Visit Store ↗
+                  </a>
+                )}
+              </div>
             </div>
           </div>
         )}
