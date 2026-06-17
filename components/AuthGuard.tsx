@@ -3,7 +3,7 @@
 import { useAuth } from '@/context/AuthContext';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { checkPathAccess } from '@/lib/auth';
+import { checkPathAccess, getDashboardRoute } from '@/lib/auth';
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -33,10 +33,10 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // If user is logged in and tries to access login/register, redirect to dashboard
+    // If user is logged in and tries to access login/register, redirect to their real dashboard
     const authPaths = ['/login', '/register'];
     if (user && authPaths.some(path => pathname.startsWith(path))) {
-      router.push(`/${user.user_type}/dashboard`);
+      router.push(getDashboardRoute(user.user_type));
     }
   }, [user, loading, pathname, router]);
 

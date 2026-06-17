@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import jwt from 'jsonwebtoken';
-import { checkPathAccess } from './lib/auth';
+import { checkPathAccess, getDashboardRoute } from '@/lib/auth';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret';
 
@@ -16,12 +16,14 @@ export function middleware(request: NextRequest) {
       const decoded = jwt.verify(token, JWT_SECRET) as { user_type: string };
       userType = decoded.user_type;
 
-      // Redirect authenticated users away from auth pages
+      // Redirect authenticated users away from auth/login pages
       const authPaths = ['/login', '/register'];
       if (authPaths.some(path => pathname.startsWith(path))) {
-        return NextResponse.redirect(new URL(`/${userType}/dashboard`, request.url));
+        return NextResponse.redirect(
+          new URL(getDashboardRoute(userType), request.url)
+        );
       }
-    } catch (error) {
+    } catch {
       const response = NextResponse.next();
       response.cookies.delete('token');
       return response;

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { getDashboardRoute } from '@/lib/auth';
 
 type User = {
   id: number;
@@ -64,18 +65,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('user', JSON.stringify(userFromResponse));
     localStorage.setItem('token', data.token);
 
-    // Redirect to the correct dashboard based on user_type.
-    // Explicit map — every user_type points to a page that is confirmed to exist.
-    const DASHBOARD_ROUTES: Record<string, string> = {
-      adminstore:      '/adminstore/dashboard/mes-stores',
-      superadmin:      '/admin/dashboard',
-      store_employee:  '/employee/dashboard',
-    };
-
-    const destination = DASHBOARD_ROUTES[userFromResponse.user_type]
-      ?? '/adminstore/dashboard/mes-stores';
-
-    router.push(destination);
+    // Redirect to the correct dashboard using the shared route map from lib/auth.
+    router.push(getDashboardRoute(userFromResponse.user_type));
   };
 
   const register = async (userData: any) => {
@@ -99,7 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(data.token);
     localStorage.setItem('user', JSON.stringify(userFromResponse));
     localStorage.setItem('token', data.token);
-    router.push(`/${userFromResponse.user_type}/dashboard`);
+    router.push(getDashboardRoute(userFromResponse.user_type));
   };
 
  const logout = () => {
