@@ -2,15 +2,8 @@
 import { useDesign } from '@/context/DesignContext';
 
 interface OpeningHoursProps {
-  hours?: {
-    monday?: string;
-    tuesday?: string;
-    wednesday?: string;
-    thursday?: string;
-    friday?: string;
-    saturday?: string;
-    sunday?: string;
-  };
+  hours?: any; // can be flat or nested
+  title?: string;
   design?: any;
   style?: React.CSSProperties;
 }
@@ -22,21 +15,25 @@ const defaultHours = {
   thursday: '09:00 - 18:00',
   friday: '09:00 - 18:00',
   saturday: '10:00 - 16:00',
-  sunday: 'Closed',
+  sunday: 'Fermé',
 };
 
-const dayLabels: Record<keyof typeof defaultHours, string> = {
-  monday: 'Monday',
-  tuesday: 'Tuesday',
-  wednesday: 'Wednesday',
-  thursday: 'Thursday',
-  friday: 'Friday',
-  saturday: 'Saturday',
-  sunday: 'Sunday',
+const dayLabels: Record<string, string> = {
+  monday: 'Lundi',
+  tuesday: 'Mardi',
+  wednesday: 'Mercredi',
+  thursday: 'Jeudi',
+  friday: 'Vendredi',
+  saturday: 'Samedi',
+  sunday: 'Dimanche',
+  holidays: 'Jours fériés',
+  breakfast: 'Petit-déjeuner',
+  lunchDinner: 'Déjeuner / Dîner',
 };
 
 export default function OpeningHours({
   hours = defaultHours,
+  title = 'Horaires d\'ouverture',
   design: propDesign,
   style,
 }: OpeningHoursProps) {
@@ -53,8 +50,44 @@ export default function OpeningHours({
   const sectionPaddingTop = design?.spacing?.sectionPaddingTop || '60px';
   const sectionPaddingBottom = design?.spacing?.sectionPaddingBottom || '60px';
 
-  // Merge hours with defaults for missing days
+  // Merge with defaults only for missing top-level keys
   const mergedHours = { ...defaultHours, ...hours };
+
+  // Helper to render a single day entry (or nested object)
+  const renderEntry = (key: string, value: any, level = 0) => {
+    const label = dayLabels[key] || key.charAt(0).toUpperCase() + key.slice(1);
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      // Nested object: render as a group
+      return (
+        <div key={key} style={{ marginBottom: '0.5rem' }}>
+          <div style={{ fontWeight: 600, color: textColor, fontSize: '0.9rem', marginBottom: '0.25rem' }}>
+            {label}
+          </div>
+          <div style={{ paddingLeft: '1rem' }}>
+            {Object.entries(value).map(([subKey, subVal]) => renderEntry(subKey, subVal, level + 1))}
+          </div>
+        </div>
+      );
+    } else {
+      // Leaf value: display as a row
+      return (
+        <div
+          key={key}
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            padding: '0.5rem 0',
+            borderBottom: `1px solid ${borderColor}`,
+            fontFamily: bodyFont,
+            fontSize: '0.9rem',
+          }}
+        >
+          <span style={{ color: textLight }}>{label}</span>
+          <span style={{ color: textColor, fontWeight: 500 }}>{String(value)}</span>
+        </div>
+      );
+    }
+  };
 
   return (
     <section
@@ -77,35 +110,10 @@ export default function OpeningHours({
             textAlign: 'center',
           }}
         >
-          Opening Hours
+          {title}
         </h2>
-        <div
-          className="opening-hours-grid"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-            gap: '1rem',
-          }}
-        >
-          {Object.entries(mergedHours).map(([day, time]) => (
-            <div
-              key={day}
-              className="opening-hours-item"
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                padding: '0.75rem 1rem',
-                borderBottom: `1px solid ${borderColor}`,
-                fontFamily: bodyFont,
-                fontSize: '0.95rem',
-              }}
-            >
-              <span style={{ color: textLight, fontWeight: 500 }}>
-                {dayLabels[day as keyof typeof dayLabels] || day}
-              </span>
-              <span style={{ color: textColor, fontWeight: 600 }}>{time}</span>
-            </div>
-          ))}
+        <div className="opening-hours-grid">
+          {Object.entries(mergedHours).map(([key, value]) => renderEntry(key, value))}
         </div>
       </div>
     </section>

@@ -41,12 +41,14 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
     saturday: '10:00-16:00',
     sunday: 'Fermé',
   });
-  const [socialLinks, setSocialLinks] = useState({
-    instagram: '',
-    facebook: '',
-    tiktok: '',
-    twitter: '',
-  });
+  const [socialLinks, setSocialLinks] = useState<Record<string, string>>({
+  instagram: '',
+  facebook: '',
+  tiktok: '',
+  twitter: '',
+  youtube: '',
+  linkedin: '',
+});
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
 
@@ -421,30 +423,57 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
     </div>
   );
 } 
-        case 'social':
-        return (
-          <div className="ss-form-section">
-            <div className="ss-social-grid">
-              <div className="ss-field">
-                <label><span className="ss-icon">📸</span> Instagram</label>
-                <input value={socialLinks.instagram} onChange={e => setSocialLinks({ ...socialLinks, instagram: e.target.value })} placeholder="https://instagram.com/..." />
-              </div>
-              <div className="ss-field">
-                <label><span className="ss-icon">👥</span> Facebook</label>
-                <input value={socialLinks.facebook} onChange={e => setSocialLinks({ ...socialLinks, facebook: e.target.value })} placeholder="https://facebook.com/..." />
-              </div>
-              <div className="ss-field">
-                <label><span className="ss-icon">🎵</span> TikTok</label>
-                <input value={socialLinks.tiktok} onChange={e => setSocialLinks({ ...socialLinks, tiktok: e.target.value })} placeholder="https://tiktok.com/..." />
-              </div>
-              <div className="ss-field">
-                <label><span className="ss-icon">🐦</span> Twitter / X</label>
-                <input value={socialLinks.twitter} onChange={e => setSocialLinks({ ...socialLinks, twitter: e.target.value })} placeholder="https://twitter.com/..." />
-              </div>
+      case 'social': {
+  const socialPlatforms = [
+    { key: 'instagram', label: 'Instagram', icon: '📸', placeholder: 'https://instagram.com/...' },
+    { key: 'facebook', label: 'Facebook', icon: '👥', placeholder: 'https://facebook.com/...' },
+    { key: 'tiktok', label: 'TikTok', icon: '🎵', placeholder: 'https://tiktok.com/...' },
+    { key: 'twitter', label: 'Twitter / X', icon: '🐦', placeholder: 'https://twitter.com/...' },
+    { key: 'youtube', label: 'YouTube', icon: '▶️', placeholder: 'https://youtube.com/...' },
+    { key: 'linkedin', label: 'LinkedIn', icon: '🔗', placeholder: 'https://linkedin.com/...' },
+  ];
+
+  const togglePlatform = (key: string) => {
+    setSocialLinks(prev => ({
+      ...prev,
+      [key]: prev[key] ? '' : `https://${key}.com/`,
+    }));
+  };
+
+  return (
+    <div className="ss-form-section">
+      <div className="ss-social-grid">
+        {socialPlatforms.map(({ key, label, icon, placeholder }) => {
+          const isEnabled = socialLinks[key] && socialLinks[key].trim() !== '';
+          return (
+            <div key={key} className="ss-social-item">
+              <label className="ss-social-toggle">
+                <input
+                  type="checkbox"
+                  checked={!!isEnabled}  // ✅ fix TypeScript error
+                  onChange={() => togglePlatform(key)}
+                />
+                <span className="ss-social-icon">{icon}</span>
+                <span>{label}</span>
+              </label>
+              {isEnabled && (
+                <div className="ss-social-input">
+                  <input
+                    value={socialLinks[key] || ''}
+                    onChange={(e) => setSocialLinks({ ...socialLinks, [key]: e.target.value })}
+                    placeholder={placeholder}
+                  />
+                </div>
+              )}
             </div>
-          </div>
-        );
-      case 'location':
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+        case 'location':
         return (
           <div className="ss-form-section">
             <div className="ss-coords-grid">
@@ -812,6 +841,45 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
           padding-top: 0.5rem;
           border-top: 1px solid #eef2f6;
         }
+          .ss-social-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #edf2f7;
+}
+.ss-social-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1e293b;
+}
+.ss-social-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+.ss-social-icon {
+  font-size: 1.2rem;
+}
+.ss-social-input {
+  margin-left: 2rem;
+}
+.ss-social-input input {
+  width: 100%;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.9rem;
+}
+.ss-social-input input:focus {
+  outline: none;
+  border-color: #1A4D8C;
+  box-shadow: 0 0 0 3px rgba(26,77,140,0.1);
+}
         .ss-hint a {
           color: #1A4D8C;
           text-decoration: none;

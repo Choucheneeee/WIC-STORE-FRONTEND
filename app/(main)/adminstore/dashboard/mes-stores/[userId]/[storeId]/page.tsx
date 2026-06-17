@@ -22,6 +22,7 @@ import LiveColorEditor from '@/components/store/LiveColorEditor/LiveColorEditor'
 import LayoutModal from '@/components/store/LayoutModal/LayoutModal';
 import SubdomainModal from '@/components/store/SubdomainModal/SubdomainModal';
 import StoreSettingsModal from '@/components/store/StoreSettingsModal/StoreSettingsModal';
+import LiveTextEditor from '@/components/store/LiveTextEditor/LiveTextEditor';
 import LiveImageEditor from '@/components/store/LiveImageEditor/LiveImageEditor';
 
 export default function StoreDetailPage() {
@@ -49,6 +50,7 @@ export default function StoreDetailPage() {
   const mainRef = useRef<HTMLElement>(null);
 const [showLayoutModal, setShowLayoutModal] = useState(false);
 const [showSubdomainModal, setShowSubdomainModal] = useState(false);
+const [showTextEditor, setShowTextEditor] = useState(false);
 
 
 
@@ -862,7 +864,7 @@ const handleApplyTemplate = async (templateId: string) => {
               else if (actionId === 'layout') setShowLayoutModal(true);
 
               else if (actionId === 'subdomain') setShowSubdomainModal(true);
-              else if (actionId === 'edit-profile') setSettingsModalMode('profile');
+              else if (actionId === 'edit-profile') setShowTextEditor(true);
               else if (actionId === 'logo-cover') setShowImageEditor(true);
 
 
@@ -894,6 +896,18 @@ const handleApplyTemplate = async (templateId: string) => {
     isOpen={true}
     onClose={() => setActiveModal(null)}
     storeId={storeId as string}
+  />
+)}
+
+{showTextEditor && (
+  <LiveTextEditor
+    isOpen={true}
+    onClose={() => setShowTextEditor(false)}
+    storeId={storeId as string}
+    onSave={() => {
+      fetchStoreData();
+      fetchCurrentTemplate();
+    }}
   />
 )}
 

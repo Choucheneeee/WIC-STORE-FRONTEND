@@ -15,28 +15,49 @@ export default function IsolatedPreview() {
   const [fallbackDesign, setFallbackDesign] = useState<DesignSettings | null>(null);
 
   useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (event.data.type === 'UPDATE_DESIGN') {
-        setDesign(event.data.design);
+  const handleMessage = (event: MessageEvent) => {
+    if (event.data.type === 'UPDATE_DESIGN') {
+      setDesign(event.data.design);
+    }
+    if (event.data.type === 'UPDATE_LAYOUT') {
+      setJsonConfig(event.data.jsonConfig);
+    }
+    if (event.data.type === 'UPDATE_DATA') {
+      setCustomData(event.data.data);
+    }
+    if (event.data.type === 'HIGHLIGHT_SECTION') {
+  const sectionName = event.data.section;
+  // Remove all existing highlights
+  document.querySelectorAll('.section-highlight').forEach(el => el.classList.remove('section-highlight'));
+  if (sectionName) {
+    if (sectionName === '*') {
+      // Highlight the whole preview area
+      const preview = document.querySelector('.preview-area');
+      if (preview) {
+        preview.classList.add('section-highlight');
+        preview.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-      if (event.data.type === 'UPDATE_LAYOUT') {
-        setJsonConfig(event.data.jsonConfig);
+    } else {
+      const target = document.querySelector(`[data-section-type="${sectionName}"]`);
+      if (target) {
+        target.classList.add('section-highlight');
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-      if (event.data.type === 'UPDATE_DATA') {
-        setCustomData(event.data.data);
+    }
+  }
+}
+    if (event.data.type === 'HIGHLIGHT_ELEMENT' && event.data.selector) {
+      const el = document.querySelector(event.data.selector);
+      if (el) {
+        el.classList.add('highlight-flash');
+        setTimeout(() => el.classList.remove('highlight-flash'), 800);
       }
-      if (event.data.type === 'HIGHLIGHT_ELEMENT' && event.data.selector) {
-        const el = document.querySelector(event.data.selector);
-        if (el) {
-          el.classList.add('highlight-flash');
-          setTimeout(() => el.classList.remove('highlight-flash'), 800);
-        }
-      }
-    };
-    window.addEventListener('message', handleMessage);
-    window.parent.postMessage({ type: 'PREVIEW_READY' }, '*');
-    return () => window.removeEventListener('message', handleMessage);
-  }, []);
+    }
+  };
+  window.addEventListener('message', handleMessage);
+  window.parent.postMessage({ type: 'PREVIEW_READY' }, '*');
+  return () => window.removeEventListener('message', handleMessage);
+}, []);
 
   // Load template metadata (once)
   useEffect(() => {
@@ -60,26 +81,37 @@ export default function IsolatedPreview() {
     const activeDesign = design || fallbackDesign;
     if (!activeDesign) return;
     const style = document.createElement('style');
+
     style.textContent = `
-      :root {
-        --primary: ${activeDesign.colors.primary};
-        --secondary: ${activeDesign.colors.secondary};
-        --background: ${activeDesign.colors.background};
-        --text: ${activeDesign.colors.text};
-        --text-light: ${activeDesign.colors.textLight};
-        --border: ${activeDesign.colors.border};
-        --heading-font: ${activeDesign.typography.headingFont};
-        --body-font: ${activeDesign.typography.bodyFont};
-        --box-shadow: ${activeDesign.effects.boxShadow};
-        --transition: ${activeDesign.effects.transition};
-        --border-radius: ${activeDesign.effects.borderRadius};
-      }
-      .highlight-flash {
-        outline: 3px solid #10B981;
-        outline-offset: 4px;
-        transition: outline 0.1s ease;
-      }
-    `;
+  :root {
+    --primary: ${activeDesign.colors.primary};
+    --secondary: ${activeDesign.colors.secondary};
+    --background: ${activeDesign.colors.background};
+    --text: ${activeDesign.colors.text};
+    --text-light: ${activeDesign.colors.textLight};
+    --border: ${activeDesign.colors.border};
+    --heading-font: ${activeDesign.typography.headingFont};
+    --body-font: ${activeDesign.typography.bodyFont};
+    --box-shadow: ${activeDesign.effects.boxShadow};
+    --transition: ${activeDesign.effects.transition};
+    --border-radius: ${activeDesign.effects.borderRadius};
+  }
+  .section-wrapper {
+    position: relative;
+  }
+  .section-highlight {
+    outline: 4px solid #ff0000 !important;
+    outline-offset: 4px !important;
+    background-color: rgba(255, 0, 0, 0.08) !important;
+    border-radius: 4px;
+    transition: outline 0.2s, background-color 0.2s;
+  }
+  .highlight-flash {
+    outline: 3px solid #10B981;
+    outline-offset: 4px;
+    transition: outline 0.1s ease;
+  }
+`;
     document.head.appendChild(style);
     return () => style.remove();
   }, [design, fallbackDesign]);
@@ -118,15 +150,24 @@ export default function IsolatedPreview() {
   const effectiveDesign = design || fallbackDesign;
   if (!effectiveDesign) return <div>Chargement du design…</div>;
 
-  return (
-    <DesignProvider design={effectiveDesign}>
-      {homePage.sections
-        .filter((section: any) => section.visible !== false)
-        .map((section: any, idx: number) => {
-          const Component = Sections[section.type as keyof typeof Sections];
-          if (!Component) return <div key={idx}>Composant "{section.type}" non trouvé</div>;
-          return <Component key={`${idx}-${section.visible}`} {...section.props} design={effectiveDesign} />;
-        })}
-    </DesignProvider>
-  );
+  // ... inside the return, replace the section mapping with:
+return (
+  <DesignProvider design={effectiveDesign}>
+    {homePage.sections
+      .filter((section: any) => section.visible !== false)
+      .map((section: any, idx: number) => {
+        const Component = Sections[section.type as keyof typeof Sections];
+        if (!Component) return <div key={idx}>Composant "{section.type}" non trouvé</div>;
+        return (
+          <div
+  key={`${idx}-${section.visible}`}
+  data-section-type={section.type}
+  className="section-wrapper"
+>
+            <Component {...section.props} design={effectiveDesign} />
+          </div>
+        );
+      })}
+  </DesignProvider>
+);
 }

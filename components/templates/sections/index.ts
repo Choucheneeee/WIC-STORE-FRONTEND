@@ -49,3 +49,4 @@ export { default as Collections } from './Collections';
 export { default as Products } from './Products';
 export { default as EditorialBanner } from './EditorialBanner';
 export { default as Newsletter } from './Newsletter';
+export { default as SocialLinks } from './SocialLinks';

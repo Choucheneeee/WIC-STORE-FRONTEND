@@ -66,82 +66,116 @@ export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: Li
   const [activeTab, setActiveTab] = useState<'colors' | 'typography' | 'spacing' | 'effects' | 'buttons'>('colors');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [dataConfig, setDataConfig] = useState<any>(null);
+  const controlsBodyRef = useRef<HTMLDivElement>(null);
 
-  // Helper to send both design and layout to iframe
   const sendToIframe = () => {
-  if (!iframeRef.current?.contentWindow) return;
-  if (design) {
-    iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
-  }
-  if (jsonConfig) {
-    iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_LAYOUT', jsonConfig }, '*');
-  }
-  if (dataConfig) {
-    iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DATA', data: dataConfig }, '*');
-  }
-  console.log('Sending UPDATE_DATA with:', dataConfig);
-};
-
-  // Fetch store data (design and layout)
-  useEffect(() => {
-  if (!isOpen) return;
-  setLoading(true);
-  const token = localStorage.getItem('token');
-  Promise.all([
-    fetch(`/api/store/${storeId}`, { headers: { Authorization: `Bearer ${token}` } }),
-    fetch(`/api/store/${storeId}/tempstore`, { headers: { Authorization: `Bearer ${token}` } })
-  ])
-    .then(async ([storeRes, tempRes]) => {
-      const storeData = await storeRes.json();
-      const tempData = await tempRes.json();
-      setTemplateId(tempData.templateId);
-      setJsonConfig(tempData.json_config);
-      
-      // Merge logo into data_config if missing
-      let dataConfig = tempData.data_config || {};
-      const logoFromStore = storeData.content?.logo || storeData.content?.logo_url || '';
-      if (logoFromStore && !dataConfig.store?.logo_url) {
-        dataConfig = {
-          ...dataConfig,
-          store: {
-            ...(dataConfig.store || {}),
-            logo_url: logoFromStore,
-          },
-        };
-      }
-      setDataConfig(dataConfig);
-      
-      const designFromStore = tempData.design?.designSettings;
-      if (designFromStore) {
-        setDesign(designFromStore);
-      } else {
-        setDesign(DEFAULT_DESIGN);
-      }
-      setLoading(false);
-    })
-    .catch(err => {
-      setError(err.message);
-      setLoading(false);
-    });
-}, [isOpen, storeId]);
-
-  // Send data when design or jsonConfig changes (e.g., after initial load)
-  useEffect(() => {
-  sendToIframe();
-}, [design, jsonConfig, dataConfig]);
-
-  // Listen for PREVIEW_READY from iframe
-  useEffect(() => {
-  const handleMessage = (event: MessageEvent) => {
-    if (event.data.type === 'PREVIEW_READY' && iframeRef.current?.contentWindow) {
-      sendToIframe();
+    if (!iframeRef.current?.contentWindow) return;
+    if (design) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
     }
+    if (jsonConfig) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_LAYOUT', jsonConfig }, '*');
+    }
+    if (dataConfig) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DATA', data: dataConfig }, '*');
+    }
+    console.log('Sending UPDATE_DATA with:', dataConfig);
   };
-  window.addEventListener('message', handleMessage);
-  return () => window.removeEventListener('message', handleMessage);
-}, [design, jsonConfig, dataConfig]); // <-- added dataConfig
 
-  // Send data on iframe load
+  // Auto-scroll/highlight: highlight the whole preview on focus
+  useEffect(() => {
+    const container = controlsBodyRef.current;
+    if (!container) return;
+
+    const handleFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.matches('input, textarea, select')) {
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: 'HIGHLIGHT_SECTION', section: '*' },
+          '*'
+        );
+      }
+    };
+
+    const handleFocusOut = (e: FocusEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.matches('input, textarea, select')) {
+        setTimeout(() => {
+          iframeRef.current?.contentWindow?.postMessage(
+            { type: 'HIGHLIGHT_SECTION', section: null },
+            '*'
+          );
+        }, 100);
+      }
+    };
+
+    container.addEventListener('focusin', handleFocusIn);
+    container.addEventListener('focusout', handleFocusOut);
+    return () => {
+      container.removeEventListener('focusin', handleFocusIn);
+      container.removeEventListener('focusout', handleFocusOut);
+    };
+  }, [iframeRef]);
+
+  // Fetch store data
+  useEffect(() => {
+    if (!isOpen) return;
+    setLoading(true);
+    const token = localStorage.getItem('token');
+    Promise.all([
+      fetch(`/api/store/${storeId}`, { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(`/api/store/${storeId}/tempstore`, { headers: { Authorization: `Bearer ${token}` } })
+    ])
+      .then(async ([storeRes, tempRes]) => {
+        const storeData = await storeRes.json();
+        const tempData = await tempRes.json();
+        setTemplateId(tempData.templateId);
+        setJsonConfig(tempData.json_config);
+
+        let dataConfig = tempData.data_config || {};
+        const logoFromStore = storeData.content?.logo || storeData.content?.logo_url || '';
+        if (logoFromStore && !dataConfig.store?.logo_url) {
+          dataConfig = {
+            ...dataConfig,
+            store: {
+              ...(dataConfig.store || {}),
+              logo_url: logoFromStore,
+            },
+          };
+        }
+        setDataConfig(dataConfig);
+
+        const designFromStore = tempData.design?.designSettings;
+        if (designFromStore) {
+          setDesign(designFromStore);
+        } else {
+          setDesign(DEFAULT_DESIGN);
+        }
+        setLoading(false);
+      })
+      .catch(err => {
+        setError(err.message);
+        setLoading(false);
+      });
+  }, [isOpen, storeId]);
+
+  // Send data when design or jsonConfig changes
+  useEffect(() => {
+    sendToIframe();
+  }, [design, jsonConfig, dataConfig]);
+
+  // Listen for PREVIEW_READY
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data.type === 'PREVIEW_READY' && iframeRef.current?.contentWindow) {
+        sendToIframe();
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [design, jsonConfig, dataConfig]);
+
+  // Send on iframe load
   useEffect(() => {
     if (!iframeRef.current) return;
     const iframe = iframeRef.current;
@@ -150,14 +184,14 @@ export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: Li
     return () => iframe.removeEventListener('load', handleLoad);
   }, [design, jsonConfig]);
 
-  // Send design whenever it changes (live updates)
+  // Send design on changes
   useEffect(() => {
     if (iframeRef.current?.contentWindow && design) {
       iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
     }
   }, [design]);
 
-  // Helper functions for UI updates (unchanged)
+  // UI update helpers
   const showFeedback = (message: string, selector?: string) => {
     setFeedback(message);
     setTimeout(() => setFeedback(null), 1000);
@@ -249,7 +283,7 @@ export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: Li
               </button>
             ))}
           </div>
-          <div className="controls-body">
+          <div className="controls-body" ref={controlsBodyRef}>
             {activeTab === 'colors' && (
               <div className="section">
                 <h3>Couleurs</h3>
@@ -333,7 +367,6 @@ export default function LiveColorEditor({ isOpen, onClose, storeId, onSave }: Li
       </div>
       {feedback && <div className="feedback-toast">✅ {feedback}</div>}
       <style jsx>{`
-        /* Keep all your existing CSS styles – unchanged */
         .live-editor-overlay {
           position: fixed;
           inset: 0;
