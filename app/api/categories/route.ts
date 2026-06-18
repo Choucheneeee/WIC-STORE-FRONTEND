@@ -2,52 +2,26 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://node_app:9876';
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
+export async function GET(request: NextRequest) {
+
+
+
   try {
-    const { id } = await context.params;
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const res = await fetch(`${BACKEND_URL}/api/categories`);
+    if (!res.ok) {
+      console.error('Failed to fetch categories:', res.statusText);
+      return NextResponse.json(
+        { success: false, error: 'Failed to fetch categories' },
+        { status: res.status }
+      );
     }
-    const token = authHeader.substring(7);
-
-    const response = await fetch(`${BACKEND_URL}/api/store/stores/${id}/categories`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
-  } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
-}
-
-export async function POST(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id } = await context.params;
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const token = authHeader.substring(7);
-    const body = await request.json();
-
-    const response = await fetch(`${BACKEND_URL}/api/store/stores/${id}/categories`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(body),
-    });
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
-  } catch {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    const data = await res.json();
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error('Error fetching categories:', error);
+    return NextResponse.json(
+      { success: false, error: 'Error fetching categories' },
+      { status: 500 }
+    );
   }
 }

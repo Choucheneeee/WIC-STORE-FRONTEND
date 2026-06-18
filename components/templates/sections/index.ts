@@ -14,7 +14,7 @@ export { default as BlogSection } from './BlogSection';
 export { default as GallerySection } from './GallerySection';
 export { default as LocationSection } from './LocationSection';
 export { default as Footer } from './Footer';
-
+export { default as RestaurantProducts } from './RestaurantProducts';
 
 export { default as StatsSection } from './NoirCoffe/STATS';
 export { default as StorySection } from './NoirCoffe/STORY';

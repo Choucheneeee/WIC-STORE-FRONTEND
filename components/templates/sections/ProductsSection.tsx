@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { Star, Heart, ArrowRight, Package } from 'lucide-react';
 import { useDesign } from '@/context/DesignContext';
+import { getImageUrl } from '@/lib/utils';
 
 interface ProductsSectionProps {
   title?: string;
@@ -18,6 +19,9 @@ interface ProductsSectionProps {
     reviews: number;
     badge?: string;
     description: string;
+    image?: string | null;
+    stock?: number;
+    category?: { id: number; name: string } | null;
   }>;
   design?: any;
 }
@@ -26,16 +30,13 @@ export function ProductsSection({
   title = 'Nos Coups de Cœur',
   subtitle = 'Une sélection rigoureuse de nos produits les plus appréciés par nos clients',
   viewAllText = 'Voir tous les produits',
-  products = [
-    { id:1, name:'Crème Régénérante Nuit', brand:'DermaScience', price:89.90, originalPrice:129.90, rating:4.9, reviews:456, badge:'Best-Seller', description:'Formule exclusive avec acide hyaluronique et rétinol pour une peau visiblement plus jeune.' },
-    { id:2, name:'Complexe Vitamine B12', brand:'NutriVital', price:34.90, originalPrice:49.90, rating:4.8, reviews:892, badge:'Nouveau', description:'Boostez votre énergie et votre système immunitaire avec notre formule haute absorption.' },
-    { id:3, name:'Huile Sensorielle Bébé', brand:'MamanSoin', price:28.90, originalPrice:38.90, rating:4.9, reviews:234, badge:'Bio', description:'100% naturelle, cette huile nourrissante protège la peau délicate de bébé.' },
-    { id:4, name:'Déodorant Minéral', brand:'PureNature', price:18.90, originalPrice:24.90, rating:4.7, reviews:567, badge:'Éco', description:'Protection efficace sans aluminium, respectueuse de votre peau et de votre environnement.' }
-  ],
+  products = [],
   design: propDesign
 }: ProductsSectionProps) {
   const contextDesign = useDesign();
   const design = propDesign || contextDesign;
+
+  if (!products || products.length === 0) return null;
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -111,10 +112,25 @@ export function ProductsSection({
               onMouseLeave={(e) => e.currentTarget.style.boxShadow = cardShadow}
             >
               <div className={`relative aspect-square bg-gradient-to-br ${imageBg} p-6 flex items-center justify-center`}>
-                <Package className="w-24 h-24 group-hover:scale-110 transition-transform" style={{ color: design?.colors?.textLight || '#94A3B8' }} />
+                {product.image ? (
+                  <img
+                    src={getImageUrl(product.image)}
+                    alt={product.name}
+                    className="w-full h-full object-cover rounded-t-2xl"
+                  />
+                ) : (
+                  <Package className="w-24 h-24 group-hover:scale-110 transition-transform" style={{ color: design?.colors?.textLight || '#94A3B8' }} />
+                )}
                 {product.badge && (
                   <div className="absolute top-4 left-4">
                     <span className="px-3 py-1 text-xs font-semibold rounded-full" style={{ background: badgeBg, color: badgeTextColor }}>{product.badge}</span>
+                  </div>
+                )}
+                {product.stock !== undefined && (
+                  <div className="absolute bottom-4 right-4">
+                    <span className={`px-3 py-1 text-xs font-semibold rounded-full ${product.stock > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                      {product.stock > 0 ? `${product.stock} en stock` : 'Rupture'}
+                    </span>
                   </div>
                 )}
                 <motion.button
@@ -128,20 +144,23 @@ export function ProductsSection({
               </div>
               <div className="p-6">
                 <p className="text-sm mb-1" style={{ color: brandColor }}>{product.brand}</p>
-                <h3 className="text-lg font-bold mb-2 transition-colors group-hover:text-blue-600" style={{ color: productNameColor }}>
+                <h3 className="text-lg font-bold mb-1 transition-colors group-hover:text-blue-600" style={{ color: productNameColor }}>
                   {product.name}
                 </h3>
+                {product.category && (
+                  <p className="text-xs mb-1" style={{ color: brandColor }}>Catégorie: {product.category.name}</p>
+                )}
                 <p className="text-sm mb-4 line-clamp-2" style={{ color: descColor }}>{product.description}</p>
-                <div className="flex items-center gap-1 mb-4">
+                {/* <div className="flex items-center gap-1 mb-4">
                   {[...Array(5)].map((_, i) => (
                     <Star key={i} className="w-4 h-4" style={{ color: i < Math.floor(product.rating) ? ratingColor : '#D1D5DB', fill: i < Math.floor(product.rating) ? ratingColor : 'none' }} />
                   ))}
                   <span className="text-sm ml-2" style={{ color: ratingTextColor }}>({product.reviews})</span>
-                </div>
+                </div> */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-2xl font-bold" style={{ color: priceColor }}>{product.price}€</span>
-                    <span className="text-sm line-through ml-2" style={{ color: originalPriceColor }}>{product.originalPrice}€</span>
+                    <span className="text-xl  ml-2" style={{ color: originalPriceColor }}>{product.price} TND</span>
+                    {/* <span className="text-sm line-through ml-2" style={{ color: originalPriceColor }}>{product.originalPrice} TND</span> */}
                   </div>
                   <motion.button
                     whileHover={{ scale: 1.05 }}

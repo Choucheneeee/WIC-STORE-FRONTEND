@@ -1,12 +1,13 @@
-// components/templates/sections/MENU_COFFEE.tsx
 "use client";
 import React, { useState } from "react";
 import { CoffeeBean } from "./CoffeeBean";
 import { useDesign } from "@/context/DesignContext";
+import { getImageUrl } from "@/lib/utils";
 
 type CoffeeProduct = {
   id: number; name: string; temp: "HOT" | "COLD"; price: string;
   tag: string; desc?: string; color?: string; accent?: string;
+  image?: string | null; // add image field
 };
 type MenuProps = { products?: CoffeeProduct[] | string; design?: any };
 
@@ -58,7 +59,21 @@ export default function MENU_COFFEE({ products = [], design: propDesign }: MenuP
                    background: `linear-gradient(135deg, ${coffee.color || primaryColor}cc, ${bgColor}E6)`,
                    border: `1px solid ${primaryColor}26`
                  }}>
-              <span className="absolute top-6 right-6 font-mono-custom text-xs tracking-widest px-3 py-1"
+              {/* Image background if available */}
+              {coffee.image ? (
+                <div className="absolute inset-0 opacity-20 group-hover:opacity-30 transition-opacity duration-500">
+                  <img
+                    src={getImageUrl(coffee.image)}
+                    alt={coffee.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="absolute bottom-6 right-8 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                  <CoffeeBean size={80} opacity={0.15} rotate={coffee.id * 30} />
+                </div>
+              )}
+              <span className="absolute top-6 right-6 font-mono-custom text-xs tracking-widest px-3 py-1 z-10"
                     style={{
                       background: `${coffee.accent || secondaryColor}22`,
                       color: coffee.accent || secondaryColor,
@@ -66,31 +81,30 @@ export default function MENU_COFFEE({ products = [], design: propDesign }: MenuP
                     }}>
                 {coffee.tag}
               </span>
-              <div className="absolute bottom-6 right-8 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                <CoffeeBean size={80} opacity={0.15} rotate={coffee.id * 30} />
-              </div>
-              <div className="font-mono-custom text-xs tracking-widest uppercase mb-3" style={{ color: `${textLightColor}80` }}>
-                {coffee.temp} · {idx % 2 === 0 ? "Espresso Based" : "Filter"}
-              </div>
-              <h3 className="font-display text-3xl font-bold mb-3 group-hover:transition-colors duration-300"
-                  style={{ color: textColor }}
-                  onMouseEnter={(e) => e.currentTarget.style.color = secondaryColor}
-                  onMouseLeave={(e) => e.currentTarget.style.color = textColor}>
-                {coffee.name}
-              </h3>
-              <p className="leading-relaxed mb-8" style={{ fontStyle: "italic", color: `${textLightColor}B3` }}>
-                {coffee.desc || "A carefully crafted coffee."}
-              </p>
-              <div className="flex items-center justify-between">
-                <span className="font-display text-3xl font-black" style={{ color: coffee.accent || secondaryColor }}>{coffee.price}</span>
-                <button className="font-mono-custom text-xs tracking-widest uppercase px-6 py-2.5 transition-all duration-300 hover:scale-105"
-                        style={{
-                          background: `${coffee.accent || secondaryColor}22`,
-                          color: coffee.accent || secondaryColor,
-                          border: `1px solid ${coffee.accent || secondaryColor}88`
-                        }}>
-                  Add to Order
-                </button>
+              <div className="relative z-10">
+                <div className="font-mono-custom text-xs tracking-widest uppercase mb-3" style={{ color: `${textLightColor}80` }}>
+                  {coffee.temp} · {idx % 2 === 0 ? "Espresso Based" : "Filter"}
+                </div>
+                <h3 className="font-display text-3xl font-bold mb-3 group-hover:transition-colors duration-300"
+                    style={{ color: textColor }}
+                    onMouseEnter={(e) => e.currentTarget.style.color = secondaryColor}
+                    onMouseLeave={(e) => e.currentTarget.style.color = textColor}>
+                  {coffee.name}
+                </h3>
+                <p className="leading-relaxed mb-8" style={{ fontStyle: "italic", color: `${textLightColor}B3` }}>
+                  {coffee.desc || "A carefully crafted coffee."}
+                </p>
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-3xl font-black" style={{ color: coffee.accent || secondaryColor }}>{coffee.price} TND</span>
+                  <button className="font-mono-custom text-xs tracking-widest uppercase px-6 py-2.5 transition-all duration-300 hover:scale-105"
+                          style={{
+                            background: `${coffee.accent || secondaryColor}22`,
+                            color: coffee.accent || secondaryColor,
+                            border: `1px solid ${coffee.accent || secondaryColor}88`
+                          }}>
+                    Add to Order
+                  </button>
+                </div>
               </div>
               <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
                    style={{ background: `linear-gradient(135deg, ${coffee.accent || secondaryColor}14 0%, transparent 60%)` }} />
