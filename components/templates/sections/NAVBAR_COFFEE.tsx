@@ -5,13 +5,13 @@ import { useDesign } from "@/context/DesignContext";
 
 type NavbarProps = {
   brand?: string;
+  logoUrl?: string;
   links?: string[] | string;
   ctaText?: string;
   design?: any;
 };
 
-export default function NAVBAR_COFFEE({ brand = "Vertrin", links = [], ctaText = "Order Now", design: propDesign }: NavbarProps) {
-  const contextDesign = useDesign();
+export default function NAVBAR_COFFEE({ brand = "Vertrin", logoUrl, links = [], ctaText = "Order Now", design: propDesign }: NavbarProps) {  const contextDesign = useDesign();
   const design = propDesign || contextDesign;
 
   const [scrolled, setScrolled] = useState(false);
@@ -27,6 +27,7 @@ export default function NAVBAR_COFFEE({ brand = "Vertrin", links = [], ctaText =
   const buttonHoverBg = primaryColor;
   const buttonHoverText = bgDark;
 
+  console.log('🔍 NAVBAR_COFFEE props:', { brand, logoUrl, links, ctaText });
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     handleScroll();
@@ -42,16 +43,20 @@ export default function NAVBAR_COFFEE({ brand = "Vertrin", links = [], ctaText =
          style={{ background: navbarBg, borderBottom: scrolled ? `1px solid ${primaryColor}33` : "none" }}>
       <div className="max-w-7xl mx-auto px-8 flex items-center justify-between">
         <div className="flex items-center gap-3">
+        {logoUrl ? (
+          <img src={logoUrl} alt={brand} className="h-8 w-auto" />
+        ) : (
           <div className="relative w-8 h-8">
             <div className="absolute inset-0 rounded-full pulse-ring" style={{ backgroundColor: primaryColor }} />
             <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: primaryColor }}>
               <div className="w-3 h-3 rounded-full" style={{ backgroundColor: design?.colors?.text || "#F5E6D3" }} />
             </div>
           </div>
-          <span className="font-display text-xl font-bold tracking-widest uppercase" style={{ letterSpacing: "0.3em", color: design?.colors?.text || "#F5E6D3" }}>
-            {brand}
-          </span>
-        </div>
+        )}
+        <span className="font-display text-xl font-bold tracking-widest uppercase" style={{ letterSpacing: "0.3em", color: design?.colors?.text || "#F5E6D3" }}>
+          {brand}
+        </span>
+      </div>
         <ul className="hidden md:flex items-center gap-10">
           {linksArray.map((link) => (
             <li key={link}>

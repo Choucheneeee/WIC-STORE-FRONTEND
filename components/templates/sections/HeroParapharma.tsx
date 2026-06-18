@@ -65,8 +65,15 @@ export function HeroParapharma({
   const productCardShadow = design?.componentDesignMap?.HeroParapharma?.productCardShadow || design?.effects?.boxShadow || '0 10px 25px -5px rgba(0,0,0,0.05)';
 
   return (
-    <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-32 overflow-hidden" style={{ background: bgGradient }}>
-      <div className="container mx-auto px-6 relative z-10">
+<section 
+  className="relative pb-20 lg:pb-32 overflow-hidden" 
+  style={{ 
+    paddingTop: '140px', 
+    background: bgGradient,
+    display: 'block'
+  }}
+>  
+  <div className="container mx-auto px-6 relative z-10" style={{ marginTop: '80px' }}>
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <motion.div 
             initial={{ opacity: 0, x: -50 }}

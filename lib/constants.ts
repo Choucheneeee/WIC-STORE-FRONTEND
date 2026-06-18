@@ -30,9 +30,9 @@ export const SECTIONS = [
     color: '#0E7490',
     actions: [
       { id: 'subdomain',      icon: '🏷️', label: 'Sous-domaine',        desc: 'maboutique.wicstore.tn' },
-      { id: 'custom-domain',  icon: '🔗', label: 'Domaine personnalisé', desc: 'www.moncommerce.com' },
-      { id: 'ssl',            icon: '🔒', label: 'Certificat SSL',       desc: 'Activer HTTPS automatique' },
-      { id: 'performance',    icon: '⚡', label: 'Performance',          desc: 'Cache, compression, CDN' },
+      // { id: 'custom-domain',  icon: '🔗', label: 'Domaine personnalisé', desc: 'www.moncommerce.com' },
+      // { id: 'ssl',            icon: '🔒', label: 'Certificat SSL',       desc: 'Activer HTTPS automatique' },
+      // { id: 'performance',    icon: '⚡', label: 'Performance',          desc: 'Cache, compression, CDN' },
     ],
   },
   {

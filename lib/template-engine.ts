@@ -1,4 +1,6 @@
 export function replaceVariables(obj: any, data: any): any {
+
+  
   if (typeof obj === 'string') {
     // Si la chaîne entière est une variable, retourne la valeur brute (objet/tableau)
     const fullMatch = obj.match(/^\{\{(.*?)\}\}$/);
@@ -9,6 +11,8 @@ export function replaceVariables(obj: any, data: any): any {
         if (value === undefined || value === null) break;
         value = value[key];
       }
+        console.log(`🔄 Replaced {{${fullMatch[1]}}} with`, value);
+
       return value !== undefined ? value : obj;
     }
     // Sinon, remplacement partiel dans la chaîne

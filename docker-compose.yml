@@ -1,6 +1,8 @@
 services:
   frontend:
-    build: .
+    build:
+      context: .
+      network: host   # <-- add this
     container_name: next_frontend
     ports:
       - "3000:3000"

@@ -3,6 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 const BACKEND_URL = process.env.BACKEND_URL || 'http://node_app:9876';
 
 export async function GET(request: NextRequest) {
+
+
+
   try {
     const res = await fetch(`${BACKEND_URL}/api/categories`);
     if (!res.ok) {
@@ -21,5 +24,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-  
 }

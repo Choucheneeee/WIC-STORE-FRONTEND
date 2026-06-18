@@ -14,7 +14,7 @@ export { default as BlogSection } from './BlogSection';
 export { default as GallerySection } from './GallerySection';
 export { default as LocationSection } from './LocationSection';
 export { default as Footer } from './Footer';
-
+export { default as RestaurantProducts } from './RestaurantProducts';
 
 export { default as StatsSection } from './NoirCoffe/STATS';
 export { default as StorySection } from './NoirCoffe/STORY';
@@ -31,6 +31,9 @@ export { default as CTA_BAND_COFFEE } from "./CTA_BAND_COFFEE";
 export { default as FOOTER_COFFEE } from "./FOOTER_COFFEE";
 export { CoffeeBean } from "./CoffeeBean";
 
+export { default as OpeningHours } from './OpeningHours';
+
+export { default as Div } from './Div';
 export { HeroParapharma } from './HeroParapharma';
 export { TrustBar } from './TrustBar';
 export { CategoriesSection } from './CategoriesSection';
@@ -46,3 +49,4 @@ export { default as Collections } from './Collections';
 export { default as Products } from './Products';
 export { default as EditorialBanner } from './EditorialBanner';
 export { default as Newsletter } from './Newsletter';
+export { default as SocialLinks } from './SocialLinks';
