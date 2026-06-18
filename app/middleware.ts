@@ -28,15 +28,14 @@ export function middleware(request: NextRequest) {
   let subdomain: string | null = null;
 
   // Detect subdomain for any domain ending with .wic-store.com (including .local.wic-store.com)
-  if (hostWithoutPort.includes('wic-store.com')) {
-    // For host like "exemple.local.wic-store.com" → parts = [exemple, local, wic-store, com]
-    if (hostParts.length >= 3) {
-      const candidate = hostParts[0];
-      if (candidate !== 'www' && candidate !== 'wic-store') {
-        subdomain = candidate;
-      }
+  if (hostWithoutPort.endsWith('wic-mobile.com')) {
+  if (hostParts.length >= 3) {
+    const candidate = hostParts[0];
+    if (candidate !== 'www' && candidate !== 'wic-mobile') {
+      subdomain = candidate;
     }
   }
+}
   // Also support "exemple.localhost" for local testing without .wic-store.com
   else if (hostWithoutPort.endsWith('.localhost') || hostWithoutPort === 'localhost') {
     if (hostParts.length >= 2) {
@@ -102,8 +101,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/', // ✅ Explicitly match root
-    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
-  ],
+  matcher: ['/:path*'], // runs on all routes
 };
