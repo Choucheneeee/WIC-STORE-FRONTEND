@@ -1,6 +1,7 @@
 'use client';
 import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, Package, LogOut, Store } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 const NAV = [
   { href: '/employee/dashboard', label: 'Dashboard',  icon: LayoutDashboard },
@@ -10,11 +11,11 @@ const NAV = [
 export default function EmployeeSidebar() {
   const pathname = usePathname();
   const router   = useRouter();
+  const { logout } = useAuth();
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    router.push('/login/employee');
+  const handleLogout = async () => {
+    await logout();
+    router.replace('/login/employee');
   };
 
   return (

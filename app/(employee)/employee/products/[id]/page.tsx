@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Package, CheckCircle, XCircle, Store, DollarSign, Hash, FileText, Calendar } from 'lucide-react';
+import { useEmployeeStore } from '@/context/EmployeeStoreContext';
 
 interface ProductDetail {
   id: number;
@@ -27,18 +28,36 @@ function InfoRow({ icon, label, children }: { icon: React.ReactNode; label: stri
 }
 
 export default function EmployeeProductDetailPage() {
-  const params  = useParams();
-  const router  = useRouter();
-  const id      = Array.isArray(params.id) ? params.id[0] : params.id;
+  const params       = useParams();
+  const router       = useRouter();
+  const searchParams = useSearchParams();
+
+  const productId = Array.isArray(params.id) ? params.id[0] : params.id;
+
+  // storeId comes from the URL (?storeId=X) set by the products list page.
+  // Fall back to the context's selectedStore so direct navigation also works.
+  const { selectedStore } = useEmployeeStore();
+  const storeIdFromUrl = searchParams.get('storeId');
+  const storeId = storeIdFromUrl ?? (selectedStore ? String(selectedStore.storeId) : null);
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState<string | null>(null);
 
   useEffect(() => {
-    if (!id) return;
+    if (!productId) return;
+
+    // Show a clear message when no store is resolved yet instead of a cryptic 400
+    if (!storeId) {
+      setLoading(false);
+      setError('No store selected. Please go back and select a store first.');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
     const token = localStorage.getItem('token');
-    fetch(`/api/employee/products/${id}`, {
+    fetch(`/api/employee/products/${productId}?storeId=${storeId}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then(r => r.json())
@@ -48,7 +67,7 @@ export default function EmployeeProductDetailPage() {
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [productId, storeId]);
 
   const inStock = product ? product.stock > 0 : false;
 

@@ -21,8 +21,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ✅ Just return the data – frontend will store token in localStorage
-    return NextResponse.json({ success: true, ...data });
+    // ✅ Set token cookie for middleware authentication
+    const res = NextResponse.json({ success: true, ...data });
+    if (data.token) {
+      res.cookies.set({
+        name: 'token',
+        value: data.token,
+        httpOnly: false,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 60 * 60 * 24 * 7,
+        path: '/',
+      });
+    }
+
+    return res;
   } catch (error: any) {
     console.error('Login API error:', error);
     return NextResponse.json(

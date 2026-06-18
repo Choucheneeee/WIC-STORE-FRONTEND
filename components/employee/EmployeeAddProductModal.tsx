@@ -6,6 +6,7 @@ interface EmployeeAddProductModalProps {
   isOpen: boolean;
   onClose: () => void;
   onProductAdded: () => void;
+  storeId: number;   // required — must match the currently selected store
 }
 
 /**
@@ -17,6 +18,7 @@ export default function EmployeeAddProductModal({
   isOpen,
   onClose,
   onProductAdded,
+  storeId,
 }: EmployeeAddProductModalProps) {
   const [name,         setName]         = useState('');
   const [price,        setPrice]        = useState('');
@@ -71,7 +73,7 @@ export default function EmployeeAddProductModal({
       if (imageFile) formData.append('image', imageFile);
       // NOTE: storeId is intentionally NOT appended — backend resolves it from JWT
 
-      const res = await fetch('/api/employee/products', {
+      const res = await fetch(`/api/employee/products?storeId=${storeId}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: formData,

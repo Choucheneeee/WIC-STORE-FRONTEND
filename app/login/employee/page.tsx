@@ -1,25 +1,17 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Mail, Lock, Store, Loader2 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { getDashboardRoute } from '@/lib/auth';
 
 export default function EmployeeLoginPage() {
   const router = useRouter();
+  const { user, setUser, setToken } = useAuth() as any; // Temporarily cast to any to access setters
   const [email,    setEmail]    = useState('');
   const [password, setPassword] = useState('');
   const [error,    setError]    = useState('');
   const [loading,  setLoading]  = useState(false);
-
-  // Redirect if already logged in as employee
-  useEffect(() => {
-    const raw = localStorage.getItem('user');
-    if (raw) {
-      try {
-        const u = JSON.parse(raw);
-        if (u.user_type === 'store_employee') router.replace('/employee/dashboard');
-      } catch { /* ignore */ }
-    }
-  }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,15 +42,21 @@ export default function EmployeeLoginPage() {
         return;
       }
 
-      // Persist session
+      // Persist session and update AuthContext state
       const userObj = {
         ...data.user,
         ...(data.employee || {}),
       };
+      
+      if (setUser && setToken) {
+        setUser(userObj);
+        setToken(data.token);
+      }
+      
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(userObj));
 
-      router.push('/employee/dashboard');
+      router.replace(getDashboardRoute(userObj.user_type));
     } catch {
       setError('Could not reach the server. Please try again.');
     } finally {
