@@ -8,7 +8,8 @@ const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret';
 export function middleware(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
   const { pathname } = request.nextUrl;
-
+  console.log('[Middleware] 🔥 Running for', request.url);
+  console.log('[Middleware] Host header:', request.headers.get('host'));
   // ─── 0. Skip static assets and API routes ────────────────────────────────
   const isStaticAsset =
     pathname.startsWith('/_next') ||

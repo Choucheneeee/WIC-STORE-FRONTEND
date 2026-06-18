@@ -12,6 +12,7 @@ services:
       - next_cache:/app/.next
     environment:
       - BACKEND_URL=http://app:9876
+      - NEXT_PUBLIC_BASE_URL=http://wic-mobile.com
       - JWT_SECRET=AZERTYY&&É&8348182189DNxxxxDDD%%%asxcfjyeesdrrAAA
       - NODE_ENV=development
       - CHOKIDAR_USEPOLLING=1
