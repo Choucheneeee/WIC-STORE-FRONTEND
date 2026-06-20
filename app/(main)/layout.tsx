@@ -16,7 +16,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-screen bg-[#F8FAFC]">
       {shouldShowSidebar && <Sidebar />}
-      <main className={`flex-1 ${!shouldShowSidebar ? 'w-full' : ''}`}>
+      <main className={`flex-1 ${!shouldShowSidebar ? 'w-full' : 'min-w-0'}`}>
         {children}
       </main>
     </div>
