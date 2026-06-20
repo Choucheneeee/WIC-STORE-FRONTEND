@@ -11,6 +11,7 @@ interface TrustBarProps {
     description: string;
   }>;
   design?: any;
+  style?: React.CSSProperties; // <-- added
 }
 
 const iconMap: Record<string, React.ElementType> = {
@@ -27,7 +28,8 @@ export function TrustBar({
     { icon: 'Users', title: 'Conseils', description: 'Experts diplômés' },
     { icon: 'Award', title: 'Qualité', description: 'Sélection premium' }
   ],
-  design: propDesign
+  design: propDesign,
+  style, // <-- added
 }: TrustBarProps) {
   const contextDesign = useDesign();
   const design = propDesign || contextDesign;
@@ -40,7 +42,10 @@ export function TrustBar({
   const descColor = design?.componentDesignMap?.TrustBar?.descriptionColor || design?.colors?.textLight || '#64748B';
 
   return (
-    <section className="py-8 border-y" style={{ background: bgColor, borderColor: borderColor }}>
+    <section
+      className="py-8 border-y"
+      style={{ background: bgColor, borderColor: borderColor, ...style }} // <-- merged
+    >
       <div className="container mx-auto px-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {benefits.map((benefit, index) => {

@@ -31,8 +31,8 @@ export default function SpecialMenuSection({
   subtitle,
   title,
   description,
-  categories,
-  viewAllLink = '/menu_list',
+  categories=[],
+  viewAllLink,
   design: propDesign,
 }: SpecialMenuSectionProps) {
   const contextDesign = useDesign();
@@ -40,6 +40,9 @@ export default function SpecialMenuSection({
   const [activeIndex, setActiveIndex] = useState(0);
   const activeCat = categories[activeIndex];
 
+  if (!activeCat) {
+  return <div className="text-center py-10">Aucun élément de menu pour le moment.</div>;
+}
   const headingFont = design?.typography?.headingFont || "'Sora', sans-serif";
   const bodyFont = design?.typography?.bodyFont || "'Plus Jakarta Sans', sans-serif";
   const primaryColor = design?.colors?.primary || '#E07A5F';

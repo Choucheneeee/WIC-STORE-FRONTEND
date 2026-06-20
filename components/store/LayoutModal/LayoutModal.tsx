@@ -16,6 +16,7 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
   const [error, setError] = useState('');
   const [templateId, setTemplateId] = useState<string>('');
   const [design, setDesign] = useState<any>(null);
+  const [dataConfig, setDataConfig] = useState<any>(null); // <-- ADDED
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const iframeReady = useRef(false);
 
@@ -32,7 +33,7 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
     return updatedConfig;
   };
 
-  // Send design and layout to iframe (if ready)
+  // Send design, layout and data to iframe (if ready)
   const sendToIframe = () => {
     if (!iframeRef.current?.contentWindow) return;
     if (design) {
@@ -41,6 +42,9 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
     const currentConfig = getCurrentJsonConfig();
     if (currentConfig) {
       iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_LAYOUT', jsonConfig: currentConfig }, '*');
+    }
+    if (dataConfig) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DATA', data: dataConfig }, '*');
     }
   };
 
@@ -54,7 +58,7 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [design, sectionsWithEnabled, fullJsonConfig]);
+  }, [design, sectionsWithEnabled, fullJsonConfig, dataConfig]); // added dataConfig
 
   // Send when iframe loads
   useEffect(() => {
@@ -63,7 +67,7 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
     const handleLoad = () => sendToIframe();
     iframe.addEventListener('load', handleLoad);
     return () => iframe.removeEventListener('load', handleLoad);
-  }, [design, sectionsWithEnabled, fullJsonConfig]);
+  }, [design, sectionsWithEnabled, fullJsonConfig, dataConfig]); // added dataConfig
 
   // Send layout whenever sections change (live preview)
   useEffect(() => {
@@ -87,6 +91,7 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
       .then(data => {
         setTemplateId(data.templateId);
         setDesign(data.design?.designSettings || null);
+        setDataConfig(data.data_config || null); // <-- ADDED
         const homeSections = data.json_config?.pages?.home?.sections || [];
         setFullJsonConfig(data.json_config);
         setSectionsWithEnabled(homeSections.map((s: any) => ({
@@ -107,6 +112,13 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
       iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DESIGN', design }, '*');
     }
   }, [design]);
+
+  // When dataConfig becomes available, resend it
+  useEffect(() => {
+    if (dataConfig && iframeReady.current && iframeRef.current?.contentWindow) {
+      iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_DATA', data: dataConfig }, '*');
+    }
+  }, [dataConfig]);
 
   const toggleSection = (index: number) => {
     setSectionsWithEnabled(prev =>
@@ -135,7 +147,6 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
   return (
     <div className="layout-editor-overlay">
       <div className="layout-editor-container">
-        {/* Left: live preview (full width area) */}
         <div className="preview-area">
           {loading && <div className="loading-placeholder">Chargement de la prévisualisation…</div>}
           {error && <div className="error-message">{error}</div>}
@@ -152,7 +163,6 @@ export default function LayoutModal({ isOpen, onClose, storeId, onSave }: Layout
           )}
         </div>
 
-        {/* Right: section controls */}
         <div className="layout-controls">
           <div className="controls-header">
             <h2>📐 Mise en page</h2>

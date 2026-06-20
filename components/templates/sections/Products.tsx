@@ -1,14 +1,17 @@
-// components/templates/sections/Products.tsx
 'use client';
 import { useState } from 'react';
 import { useDesign } from '@/context/DesignContext';
+import { getImageUrl } from '@/lib/utils';
 
 interface Product {
   id?: string;
   name: string;
+  description?: string | null;
   image: string;
-  price: string;
-  tag: string;
+  price: number;
+  stock: number;
+  tag?: string;
+  category?: { id: number; name: string } | null;
 }
 
 interface ProductsProps {
@@ -49,15 +52,40 @@ export default function Products({ products, title, design: propDesign }: Produc
             onMouseLeave={() => setActiveProduct(null)}
           >
             <div className="relative mb-4" style={{ height: 380, borderRadius, background: secondaryColor }}>
-              <img src={p.image} alt={p.name} className="w-full h-full object-cover" style={{ borderRadius }} />
-              <div className="absolute top-4 left-4 px-2 py-1 text-xs uppercase tracking-widest font-light" style={{ background: primaryColor, color: secondaryColor }}>{p.tag}</div>
+              {p.image ? (
+                <img
+                  src={getImageUrl(p.image)}
+                  alt={p.name}
+                  className="w-full h-full object-cover"
+                  style={{ borderRadius }}
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center" style={{ color: textLightColor }}>
+                  <span>No image</span>
+                </div>
+              )}
+              {p.tag && (
+                <div className="absolute top-4 left-4 px-2 py-1 text-xs uppercase tracking-widest font-light" style={{ background: primaryColor, color: secondaryColor }}>{p.tag}</div>
+              )}
+              {p.stock !== undefined && (
+                <div className="absolute bottom-4 right-4 px-2 py-1 text-xs uppercase tracking-widest font-light" style={{ background: p.stock > 0 ? '#10B981' : '#EF4444', color: '#FFFFFF' }}>
+                  {p.stock > 0 ? `En stock (${p.stock})` : 'Rupture'}
+                </div>
+              )}
             </div>
-            <div className="flex items-start justify-between">
-              <div>
-                <div className="text-sm uppercase tracking-widest font-light" style={{ fontFamily: bodyFont, color: textColor }}>{p.name}</div>
-                <div className="text-xs tracking-wider mt-1" style={{ color: textLightColor }}>Vertrin Atelier</div>
+            <div className="flex flex-col">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="text-sm uppercase tracking-widest font-light" style={{ fontFamily: bodyFont, color: textColor }}>{p.name}</div>
+                  {p.category && (
+                    <div className="text-xs tracking-wider mt-1" style={{ color: textLightColor }}>{p.category.name}</div>
+                  )}
+                </div>
+                <div className="font-serif text-lg font-light" style={{ fontFamily: headingFont, color: primaryColor }}>{p.price} TND</div>
               </div>
-              <div className="font-serif text-lg font-light" style={{ fontFamily: headingFont, color: primaryColor }}>{p.price}</div>
+              {p.description && (
+                <p className="text-sm mt-2 line-clamp-2" style={{ color: textLightColor, fontFamily: bodyFont }}>{p.description}</p>
+              )}
             </div>
           </div>
         ))}
