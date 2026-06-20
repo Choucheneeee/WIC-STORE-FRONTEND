@@ -10,10 +10,12 @@ import {
   Settings,
   LogOut,
   X,
+  Tags,
 } from "lucide-react";
 
 const navItems = [
   { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
+  { name: "Categories", href: "/admin/categories", icon: Tags },
   { name: "Store Admins", href: "/admin/dashboard?tab=admins", icon: Users },
   { name: "Stores", href: "/admin/dashboard?tab=stores", icon: Store },
   { name: "Settings", href: "/admin/settings", icon: Settings },

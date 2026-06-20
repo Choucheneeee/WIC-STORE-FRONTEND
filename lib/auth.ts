@@ -1,7 +1,20 @@
+// ─── Single source of truth: user_type → dashboard URL ───────────────────────
+export const DASHBOARD_ROUTES: Record<string, string> = {
+  adminstore:     '/adminstore/dashboard/mes-stores',
+  superadmin:     '/admin/dashboard',
+  store_employee: '/employee/dashboard',
+};
+
+export function getDashboardRoute(userType: string): string {
+  return DASHBOARD_ROUTES[userType] ?? '/';
+}
+
+// ─── URL prefix → required user_type for that section ────────────────────────
+// Order matters: more-specific prefixes must come before shorter ones.
 export const rolePathMap: Record<string, string> = {
-  '/adminwic': 'adminwic',
-  '/adminstore': 'adminstore',
-  '/employee': 'employee',
+  '/adminstore':  'adminstore',
+  '/admin':       'superadmin',
+  '/employee':    'store_employee',
 };
 
 export interface AccessCheckResult {
@@ -11,10 +24,9 @@ export interface AccessCheckResult {
 }
 
 export function checkPathAccess(pathname: string, userType?: string): AccessCheckResult {
-  // Check if current path requires authentication
-  const isProtected = Object.keys(rolePathMap).some(prefix =>
-    pathname.startsWith(prefix)
-  ) || pathname.startsWith('/profile');
+  const isProtected =
+    Object.keys(rolePathMap).some(prefix => pathname.startsWith(prefix)) ||
+    pathname.startsWith('/profile');
 
   if (!isProtected) {
     return { isProtected, allowed: true };
@@ -24,11 +36,14 @@ export function checkPathAccess(pathname: string, userType?: string): AccessChec
     return { isProtected, allowed: false };
   }
 
-  // Check role-specific access permissions
   for (const [prefix, requiredType] of Object.entries(rolePathMap)) {
     if (pathname.startsWith(prefix)) {
       if (userType !== requiredType) {
-        return { isProtected, allowed: false, redirectUrl: `/${userType}/dashboard` };
+        return {
+          isProtected,
+          allowed: false,
+          redirectUrl: getDashboardRoute(userType),
+        };
       }
       break;
     }

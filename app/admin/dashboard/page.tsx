@@ -2,7 +2,6 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import StatsCards from "@/components/AdminWic/StatsCards";
-import Chart from "@/components/AdminWic/Chart";
 import StoreAdminsTable from "@/components/AdminWic/StoreAdminTable";
 import StoresTable from "@/components/AdminWic/StoresTable";
 
@@ -20,7 +19,6 @@ export default function DashboardPage() {
       </div>
 
       <StatsCards />
-      <Chart />
 
       {(!tab || tab === "dashboard") && (
         <div className="space-y-5">

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { getDashboardRoute } from '@/lib/auth';
 
 type User = {
   id: number;
@@ -18,7 +19,9 @@ type AuthContextType = {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (userData: any) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  setUser: (user: User | null) => void;
+  setToken: (token: string | null) => void;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -64,17 +67,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('user', JSON.stringify(userFromResponse));
     localStorage.setItem('token', data.token);
 
-    // Redirect to the correct dashboard based on user_type.
-    // Explicit map — every user_type points to a page that is confirmed to exist.
-    const DASHBOARD_ROUTES: Record<string, string> = {
-      adminstore: '/adminstore/dashboard/mes-stores',
-      superadmin: '/admin/dashboard',
-    };
-
-    const destination = DASHBOARD_ROUTES[userFromResponse.user_type]
-      ?? '/adminstore/dashboard/mes-stores'; // safe fallback for any unknown type
-
-    router.push(destination);
+    // Redirect to the correct dashboard using the shared route map from lib/auth.
+    router.push(getDashboardRoute(userFromResponse.user_type));
   };
 
   const register = async (userData: any) => {
@@ -98,21 +92,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(data.token);
     localStorage.setItem('user', JSON.stringify(userFromResponse));
     localStorage.setItem('token', data.token);
-    router.push(`/${userFromResponse.user_type}/dashboard`);
+    router.push(getDashboardRoute(userFromResponse.user_type));
   };
 
- const logout = () => {
-  console.log('Logout button clicked!'); // ← add this
+ const logout = async () => {
   setUser(null);
   setToken(null);
   localStorage.removeItem('user');
   localStorage.removeItem('token');
-  fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
   router.push('/');
 };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, setUser, setToken }}>
       {children}
     </AuthContext.Provider>
   );

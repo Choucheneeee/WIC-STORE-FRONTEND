@@ -76,9 +76,11 @@ export function middleware(request: NextRequest) {
 
       const authPaths = ['/login', '/register'];
       if (authPaths.some(path => pathname.startsWith(path))) {
-        return NextResponse.redirect(new URL(`/${userType}/dashboard`, request.url));
+        return NextResponse.redirect(
+          new URL(getDashboardRoute(userType), request.url)
+        );
       }
-    } catch (error) {
+    } catch {
       const response = NextResponse.next();
       response.cookies.delete('token');
       return response;
