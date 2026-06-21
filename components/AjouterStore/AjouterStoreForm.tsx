@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { Store, MapPin, Phone, FileText, ChevronRight, Globe, CheckCircle2 } from "lucide-react";
+import { Store, Phone, FileText, ChevronRight, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://node_app:9876';
@@ -18,8 +18,6 @@ const StoreForm: React.FC = () => {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [formData, setFormData] = useState({
     name: "",
-    address: "",
-    ville: "",
     description: "",
     phone: "",
     categorie_id: "",
@@ -68,8 +66,6 @@ const StoreForm: React.FC = () => {
     // Prepare payload – backend will find adminstore_id from token
     const payload = {
       name: formData.name,
-      address: formData.address,
-      ville: formData.ville,
       description: formData.description,
       phone: formData.phone,
       categorie_id: parseInt(formData.categorie_id, 10),
@@ -95,8 +91,6 @@ const StoreForm: React.FC = () => {
       // Reset form
       setFormData({
         name: "",
-        address: "",
-        ville: "",
         description: "",
         phone: "",
         categorie_id: "",
@@ -110,8 +104,7 @@ const StoreForm: React.FC = () => {
 
   const steps = [
     { id: 1, label: "Informations de base" },
-    { id: 2, label: "Localisation" },
-    { id: 3, label: "Catégorie" },
+    { id: 2, label: "Catégorie" },
   ];
 
   return (
@@ -152,7 +145,6 @@ const StoreForm: React.FC = () => {
                 <div className="text-center">
                   <Store className="h-12 w-12 text-[#1A4D8C] mx-auto mb-3" />
                   <h3 className="text-lg font-semibold text-gray-900">{formData.name || "Mon Nouveau Store"}</h3>
-                  <p className="text-sm text-gray-500 mt-1">{formData.ville || "Votre ville"}</p>
                   <div className="mt-4 bg-white rounded-xl p-3 border border-blue-200">
                     <p className="text-xs text-gray-600">{formData.description || "Description du store..."}</p>
                   </div>
@@ -170,80 +162,41 @@ const StoreForm: React.FC = () => {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Store Name & Description */}
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Nom du store</label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Store className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        type="text"
-                        name="name"
-                        placeholder="Nom du store"
-                        value={formData.name}
-                        onChange={handleChange}
-                        required
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 outline-none transition-all focus:border-[#1A4D8C] focus:ring-4 focus:ring-[#1A4D8C]/10 hover:border-gray-300"
-                      />
+                {/* Store Name */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">Nom du store</label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                      <Store className="h-5 w-5 text-gray-400" />
                     </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Description</label>
-                    <div className="relative">
-                      <div className="absolute top-3.5 left-4 pointer-events-none">
-                        <FileText className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <textarea
-                        name="description"
-                        placeholder="Décrivez votre store..."
-                        value={formData.description}
-                        onChange={handleChange}
-                        required
-                        rows={4}
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 outline-none transition-all focus:border-[#1A4D8C] focus:ring-4 focus:ring-[#1A4D8C]/10 hover:border-gray-300 resize-none"
-                      />
-                    </div>
+                    <input
+                      type="text"
+                      name="name"
+                      placeholder="Nom du store"
+                      value={formData.name}
+                      onChange={handleChange}
+                      required
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 outline-none transition-all focus:border-[#1A4D8C] focus:ring-4 focus:ring-[#1A4D8C]/10 hover:border-gray-300"
+                    />
                   </div>
                 </div>
 
-                {/* Location */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Adresse</label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <MapPin className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        type="text"
-                        name="address"
-                        placeholder="123 Rue Example"
-                        value={formData.address}
-                        onChange={handleChange}
-                        required
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 outline-none transition-all focus:border-[#1A4D8C] focus:ring-4 focus:ring-[#1A4D8C]/10 hover:border-gray-300"
-                      />
+                {/* Description */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">Description</label>
+                  <div className="relative">
+                    <div className="absolute top-3.5 left-4 pointer-events-none">
+                      <FileText className="h-5 w-5 text-gray-400" />
                     </div>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Ville</label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Globe className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        type="text"
-                        name="ville"
-                        placeholder="Paris"
-                        value={formData.ville}
-                        onChange={handleChange}
-                        required
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 outline-none transition-all focus:border-[#1A4D8C] focus:ring-4 focus:ring-[#1A4D8C]/10 hover:border-gray-300"
-                      />
-                    </div>
+                    <textarea
+                      name="description"
+                      placeholder="Décrivez votre store..."
+                      value={formData.description}
+                      onChange={handleChange}
+                      required
+                      rows={4}
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 outline-none transition-all focus:border-[#1A4D8C] focus:ring-4 focus:ring-[#1A4D8C]/10 hover:border-gray-300 resize-none"
+                    />
                   </div>
                 </div>
 

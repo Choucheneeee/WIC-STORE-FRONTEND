@@ -13,6 +13,7 @@ interface MembersModalProps {
   isOpen: boolean;
   onClose: () => void;
   storeId: string;
+  initialView?: 'list' | 'form';
   initialData?: {
     id?: number;
     name: string;
@@ -32,11 +33,11 @@ export interface Member {
   created_at?: string;
 }
 
-export default function MembersModal({ isOpen, onClose, storeId }: MembersModalProps) {
+export default function MembersModal({ isOpen, onClose, storeId, initialView = 'list' }: MembersModalProps) {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<'list' | 'form' | 'preview'>('list');
+  const [view, setView] = useState<'list' | 'form' | 'preview'>(initialView);
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -44,11 +45,15 @@ export default function MembersModal({ isOpen, onClose, storeId }: MembersModalP
 
   useEffect(() => {
     if (isOpen) {
+      setView(initialView);
+      if (initialView === 'list') {
+        setEditingMember(null);
+      }
       fetchMembers();
     } else {
       reset();
     }
-  }, [isOpen]);
+  }, [isOpen, initialView]);
 
   const fetchMembers = async () => {
     setLoading(true);
@@ -137,9 +142,6 @@ export default function MembersModal({ isOpen, onClose, storeId }: MembersModalP
 
           {view === 'list' && (
             <>
-              <button className="add-member-btn" onClick={() => { setEditingMember(null); setView('form'); }}>
-                <Plus size={18} /> Ajouter un membre
-              </button>
               {loading ? (
                 <div className="members-skeleton">
                   {[1,2,3].map(i => <div key={i} className="skeleton-member-card" />)}
@@ -147,7 +149,6 @@ export default function MembersModal({ isOpen, onClose, storeId }: MembersModalP
               ) : members.length === 0 ? (
                 <div className="empty-state">
                   <p>Aucun membre.</p>
-                  <p className="empty-hint">Cliquez sur "Ajouter un membre" pour commencer.</p>
                 </div>
               ) : (
                 <div className="members-list">

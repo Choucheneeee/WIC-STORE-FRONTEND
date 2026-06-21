@@ -5,7 +5,7 @@ interface StoreSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   storeId: string;
-  mode: 'profile' | 'logo' | 'hours' | 'social' | 'location';
+  mode: 'profile' | 'logo' | 'hours' | 'social';
 }
 
 export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: StoreSettingsModalProps) {
@@ -49,8 +49,6 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
   youtube: '',
   linkedin: '',
 });
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
 
   // Fetch store data
   useEffect(() => {
@@ -71,8 +69,6 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
       setPhone(storeData.phone || '');
       setVille(storeData.ville || '');
       setDescription(storeData.description || '');
-      setLatitude(storeData.latitude?.toString() || '');
-      setLongitude(storeData.longitude?.toString() || '');
       const c = storeData.content || {};
       setSlogan(c.slogan || '');
       setHeroImage(c.hero_image || '');
@@ -114,9 +110,6 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
       case 'social':
         payload = { social_links: socialLinks };
         break;
-      case 'location':
-        payload = { latitude, longitude };
-        break;
     }
 
     try {
@@ -142,7 +135,6 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
     logo: '🖼️ Logo & Visuels',
     hours: '🕐 Horaires',
     social: '🔗 Réseaux Sociaux',
-    location: '📍 Localisation',
   }[mode];
 
   const renderForm = () => {
@@ -473,22 +465,7 @@ export default function StoreSettingsModal({ isOpen, onClose, storeId, mode }: S
   );
 }
 
-        case 'location':
-        return (
-          <div className="ss-form-section">
-            <div className="ss-coords-grid">
-              <div className="ss-field">
-                <label><span className="ss-icon">🌐</span> Latitude</label>
-                <input type="number" step="any" value={latitude} onChange={e => setLatitude(e.target.value)} placeholder="36.8065" />
-              </div>
-              <div className="ss-field">
-                <label><span className="ss-icon">🌐</span> Longitude</label>
-                <input type="number" step="any" value={longitude} onChange={e => setLongitude(e.target.value)} placeholder="10.1815" />
-              </div>
-            </div>
-            <p className="ss-hint">📍 Vous pouvez utiliser <a href="https://www.google.com/maps" target="_blank" rel="noreferrer">Google Maps</a> pour trouver les coordonnées.</p>
-          </div>
-        );
+
     }
   };
 

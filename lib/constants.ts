@@ -20,7 +20,6 @@ export const SECTIONS = [
       { id: 'logo-cover',      icon: '🖼️', label: 'Logo & Visuels',   desc: 'Logo, hero image, cover photo' },
       { id: 'opening-hours',   icon: '🕐', label: 'Horaires',         desc: "Jours ouvrés, heures d'ouverture" },
       { id: 'social-links',    icon: '🔗', label: 'Réseaux Sociaux',  desc: 'Instagram, Facebook, TikTok…' },
-      { id: 'location',        icon: '📍', label: 'Localisation',     desc: 'Carte, latitude, longitude' },
     ],
   },
   {
@@ -44,7 +43,6 @@ export const SECTIONS = [
       { id: 'list-products',  icon: '📋', label: 'Liste des produits', desc: 'Voir, modifier, supprimer' },
       { id: 'add-product',    icon: '➕', label: 'Ajouter un produit', desc: 'Nom, prix, images, stock' },
       { id: 'categories',     icon: '🏷️', label: 'Catégories',         desc: 'Gérer les familles de produits' },
-      { id: 'promotions',     icon: '🎁', label: 'Promotions',         desc: 'Soldes, codes promo' },
     ],
   },
   {
@@ -55,8 +53,6 @@ export const SECTIONS = [
     actions: [
       { id: 'list-members',   icon: '👤', label: 'Liste des membres',   desc: 'Voir tous les employés' },
       { id: 'add-member',     icon: '➕', label: 'Ajouter un membre',    desc: 'Inviter par email, définir un rôle' },
-      { id: 'roles',          icon: '🔑', label: 'Rôles & permissions', desc: 'Admin, éditeur, simple utilisateur' },
-      { id: 'invitations',    icon: '📧', label: 'Invitations',         desc: 'Suivi des invitations envoyées' },
     ],
   },
 ];

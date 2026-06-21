@@ -14,7 +14,7 @@ import TemplateModal from '@/components/store/TemplateModal/TemplateModal';
 import ProductsModal from '@/components/store/ProductsModal/ProductsModal';
 import AddProductModal from '@/components/store/AddProductModal/AddProductModal';
 import CategoriesModal from '@/components/store/CategoriesModal/CategoriesModal';
-import PromotionsModal from '@/components/store/PromotionsModal/PromotionsModal';
+
 import MembersModal from '@/components/store/MembersModal/MembersModal';
 import { DesignSettings } from '@/context/DesignContext';
 import ColorsModal from '@/components/store/ColorsModal/ColorsModal';
@@ -29,7 +29,7 @@ export default function StoreDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { storeId } = params;
-  const [settingsModalMode, setSettingsModalMode] = useState<'profile' | 'logo' | 'hours' | 'social' | 'location' | null>(null);
+  const [settingsModalMode, setSettingsModalMode] = useState<'profile' | 'logo' | 'hours' | 'social' | null>(null);
   const [storeData, setStoreData] = useState<any>(null);
   const [storeLoading, setStoreLoading] = useState(true);
   const [showImageEditor, setShowImageEditor] = useState(false);
@@ -37,8 +37,9 @@ export default function StoreDetailPage() {
 
   const [storeError, setStoreError] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<
-    'template' | 'products' | 'addProduct' | 'categories' | 'promotions' | 'members' | null>
-  (null);
+    'template' | 'products' | 'addProduct' | 'categories' | 'members' | null
+  >(null);
+  const [membersModalInitialView, setMembersModalInitialView] = useState<'list' | 'form'>('list');
   const [submittingTemplate, setSubmittingTemplate] = useState(false);
   const [active, setActive] = useState<string>(SECTIONS[0].id);
   const [mounted, setMounted] = useState(false);
@@ -858,9 +859,14 @@ const handleApplyTemplate = async (templateId: string) => {
               else if (actionId === 'list-products') setActiveModal('products');
               else if (actionId === 'add-product') setActiveModal('addProduct');
               else if (actionId === 'categories') setActiveModal('categories');
-              else if (actionId === 'promotions') setActiveModal('promotions');
-              else if (actionId === 'list-members') setActiveModal('members');
-              else if (actionId === 'add-member') setActiveModal('members');
+              else if (actionId === 'list-members') {
+                setMembersModalInitialView('list');
+                setActiveModal('members');
+              }
+              else if (actionId === 'add-member') {
+                setMembersModalInitialView('form');
+                setActiveModal('members');
+              }
               else if (actionId === 'layout') setShowLayoutModal(true);
 
               else if (actionId === 'subdomain') setShowSubdomainModal(true);
@@ -871,7 +877,6 @@ const handleApplyTemplate = async (templateId: string) => {
 
               else if (actionId === 'opening-hours') setSettingsModalMode('hours');
               else if (actionId === 'social-links') setSettingsModalMode('social');
-              else if (actionId === 'location') setSettingsModalMode('location');
 
             }}
           />
@@ -960,14 +965,7 @@ const handleApplyTemplate = async (templateId: string) => {
   />
 )}
 
-{/* Promotions Modal */}
-{activeModal === 'promotions' && (
-  <PromotionsModal
-    isOpen={true}
-    onClose={() => setActiveModal(null)}
-    storeId={storeId as string}
-  />
-)}
+
 {showLayoutModal && (
   <LayoutModal
     isOpen={true}
@@ -984,6 +982,7 @@ const handleApplyTemplate = async (templateId: string) => {
     isOpen={true}
     onClose={() => setActiveModal(null)}
     storeId={storeId as string}
+    initialView={membersModalInitialView}
   />
 )}
 
