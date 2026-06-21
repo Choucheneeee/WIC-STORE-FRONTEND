@@ -1,11 +1,12 @@
 'use client';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Package, LogOut, Store } from 'lucide-react';
+import { LayoutDashboard, Package, LogOut, Store, Tags } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 const NAV = [
   { href: '/employee/dashboard', label: 'Dashboard',  icon: LayoutDashboard },
   { href: '/employee/products',  label: 'Products',   icon: Package },
+  { href: '/employee/categorie', label: 'Categories', icon: Tags },
 ];
 
 export default function EmployeeSidebar() {

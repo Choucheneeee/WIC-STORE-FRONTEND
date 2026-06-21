@@ -30,6 +30,7 @@ export async function POST(request: NextRequest) {
     const name = formData.get('name');
     const price = formData.get('price');
     const stock = formData.get('stock');
+    const description = formData.get('description');
     const image = formData.get('image');
     const categoryId = formData.get('categoryId');
     if (categoryId) forwardFormData.append('categoryId', categoryId);
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
     if (name) forwardFormData.append('name', name);
     if (price) forwardFormData.append('price', price);
     if (stock) forwardFormData.append('stock', stock);
+    if (description) forwardFormData.append('description', description);
     if (image) forwardFormData.append('image', image);
 
     

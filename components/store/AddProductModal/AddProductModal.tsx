@@ -20,6 +20,7 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
+  const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState<string>('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -67,6 +68,7 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
     setName('');
     setPrice('');
     setStock('');
+    setDescription('');
     setCategoryId(categories.length > 0 ? String(categories[0].id) : '');
     setImageFile(null);
     setImagePreview(null);
@@ -87,6 +89,7 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
     formData.append('name', name.trim());
     formData.append('price', price);
     formData.append('stock', stock);
+    formData.append('description', description.trim());
     formData.append('storeId', storeId); // storeId is a string prop
     if (categoryId) formData.append('categoryId', categoryId);
     if (imageFile) formData.append('image', imageFile);
@@ -172,6 +175,17 @@ export default function AddProductModal({ isOpen, onClose, storeId, onProductAdd
                   placeholder="10"
                 />
               </div>
+            </div>
+
+            <div className="form-group">
+              <label>Description du produit</label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Décrivvez votre produit en quelques lignes..."
+                rows={4}
+              />
+              <p className="field-hint">La description est facultative, mais recommandée.</p>
             </div>
 
             <div className="form-group">

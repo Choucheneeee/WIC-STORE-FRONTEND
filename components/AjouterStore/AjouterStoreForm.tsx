@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { Store, Phone, FileText, ChevronRight, CheckCircle2 } from "lucide-react";
+import { Store, Phone, FileText, ChevronRight, CheckCircle2, MapPin, Home } from "lucide-react";
 import { motion } from "framer-motion";
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://node_app:9876';
@@ -18,6 +18,8 @@ const StoreForm: React.FC = () => {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [formData, setFormData] = useState({
     name: "",
+    address: "",
+    ville: "",
     description: "",
     phone: "",
     categorie_id: "",
@@ -66,6 +68,8 @@ const StoreForm: React.FC = () => {
     // Prepare payload – backend will find adminstore_id from token
     const payload = {
       name: formData.name,
+      address: formData.address,
+      ville: formData.ville,
       description: formData.description,
       phone: formData.phone,
       categorie_id: parseInt(formData.categorie_id, 10),
@@ -91,6 +95,8 @@ const StoreForm: React.FC = () => {
       // Reset form
       setFormData({
         name: "",
+        address: "",
+        ville: "",
         description: "",
         phone: "",
         categorie_id: "",
@@ -174,6 +180,44 @@ const StoreForm: React.FC = () => {
                       name="name"
                       placeholder="Nom du store"
                       value={formData.name}
+                      onChange={handleChange}
+                      required
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 outline-none transition-all focus:border-[#1A4D8C] focus:ring-4 focus:ring-[#1A4D8C]/10 hover:border-gray-300"
+                    />
+                  </div>
+                </div>
+
+                {/* Address */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">Adresse</label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                      <Home className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="text"
+                      name="address"
+                      placeholder="Adresse du store"
+                      value={formData.address}
+                      onChange={handleChange}
+                      required
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 outline-none transition-all focus:border-[#1A4D8C] focus:ring-4 focus:ring-[#1A4D8C]/10 hover:border-gray-300"
+                    />
+                  </div>
+                </div>
+
+                {/* Ville */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">Ville</label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                      <MapPin className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="text"
+                      name="ville"
+                      placeholder="Ville"
+                      value={formData.ville}
                       onChange={handleChange}
                       required
                       className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3.5 pl-12 pr-4 text-gray-900 outline-none transition-all focus:border-[#1A4D8C] focus:ring-4 focus:ring-[#1A4D8C]/10 hover:border-gray-300"

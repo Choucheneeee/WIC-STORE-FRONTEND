@@ -1,45 +1,64 @@
 'use client';
-import { useState, useRef } from 'react';
-import { X, Upload, RefreshCw } from 'lucide-react';
+import { useState, useRef, useEffect, ReactNode } from 'react';
+import { X, Upload, RefreshCw, Tags } from 'lucide-react';
+
+interface Category {
+  name: ReactNode;
+  id: number;
+  nom: string;
+  description: string;
+}
 
 interface EmployeeAddProductModalProps {
   isOpen: boolean;
   onClose: () => void;
   onProductAdded: () => void;
-  storeId: number;   // required — must match the currently selected store
+  storeId: number;
 }
 
-/**
- * Product creation modal for employees.
- * Identical form to AddProductModal but posts to /api/employee/products.
- * storeId is NEVER sent — the backend resolves it from the JWT.
- */
 export default function EmployeeAddProductModal({
   isOpen,
   onClose,
   onProductAdded,
   storeId,
 }: EmployeeAddProductModalProps) {
-  const [name,         setName]         = useState('');
-  const [price,        setPrice]        = useState('');
-  const [stock,        setStock]        = useState('');
-  const [description,  setDescription]  = useState('');
-  const [imageFile,    setImageFile]    = useState<File | null>(null);
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
+  const [stock, setStock] = useState('');
+  const [description, setDescription] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [loading,      setLoading]      = useState(false);
-  const [error,        setError]        = useState<string | null>(null);
-  const [success,      setSuccess]      = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
+  const [loadingCategories, setLoadingCategories] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (isOpen && storeId) {
+      loadCategories();
+    }
+  }, [isOpen, storeId]);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => setImagePreview(reader.result as string);
-      reader.readAsDataURL(file);
+  const loadCategories = async () => {
+    try {
+      setLoadingCategories(true);
+      const token = localStorage.getItem('token');
+      if (!token) return;
+
+      const res = await fetch(`/api/employee/categories?storeId=${storeId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error);
+
+      setCategories(data || []);
+    } catch {
+      // ignore, just show empty categories
+    } finally {
+      setLoadingCategories(false);
     }
   };
 
@@ -51,7 +70,7 @@ export default function EmployeeAddProductModal({
     setImageFile(null);
     setImagePreview(null);
     setError(null);
-    setSuccess(false);
+    setSelectedCategoryId('');
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -59,19 +78,18 @@ export default function EmployeeAddProductModal({
     e.preventDefault();
     setLoading(true);
     setError(null);
-    setSuccess(false);
 
     try {
       const token = localStorage.getItem('token');
       if (!token) throw new Error('Not authenticated');
 
       const formData = new FormData();
-      formData.append('name',  name.trim());
+      formData.append('name', name.trim());
       formData.append('price', price);
       formData.append('stock', stock);
       if (description.trim()) formData.append('description', description.trim());
       if (imageFile) formData.append('image', imageFile);
-      // NOTE: storeId is intentionally NOT appended — backend resolves it from JWT
+      if (selectedCategoryId) formData.append('category_id', selectedCategoryId);
 
       const res = await fetch(`/api/employee/products?storeId=${storeId}`, {
         method: 'POST',
@@ -82,13 +100,10 @@ export default function EmployeeAddProductModal({
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || data.error || 'Failed to create product');
 
-      setSuccess(true);
       resetForm();
       onProductAdded();
 
-      // Close after brief success flash
       setTimeout(() => {
-        setSuccess(false);
         onClose();
       }, 800);
     } catch (err: any) {
@@ -98,16 +113,27 @@ export default function EmployeeAddProductModal({
     }
   };
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => setImagePreview(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  if (!isOpen) return null;
+
   return (
     <div
       className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
-        onClick={e => e.stopPropagation()}
+        className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex justify-between items-center p-5 border-b border-gray-100">
           <h2 className="text-xl font-bold text-[#1A4D8C]">Add Product</h2>
           <button onClick={onClose} className="p-1 rounded-lg hover:bg-gray-100 transition">
@@ -115,9 +141,7 @@ export default function EmployeeAddProductModal({
           </button>
         </div>
 
-        {/* Body */}
         <div className="p-5">
-          {/* Error */}
           {error && (
             <div className="bg-red-50 text-red-700 p-3 rounded-xl mb-4 flex justify-between items-start gap-2">
               <span className="text-sm">{error}</span>
@@ -125,16 +149,7 @@ export default function EmployeeAddProductModal({
             </div>
           )}
 
-          {/* Success */}
-          {success && (
-            <div className="bg-green-50 text-green-700 p-3 rounded-xl mb-4 text-sm font-medium">
-              ✅ Product created successfully!
-            </div>
-          )}
-
           <form onSubmit={handleSubmit} className="space-y-4">
-
-            {/* Name */}
             <div>
               <label className="block text-sm font-medium text-[#334155] mb-1">
                 Product name *
@@ -143,13 +158,12 @@ export default function EmployeeAddProductModal({
                 required
                 type="text"
                 value={name}
-                onChange={e => setName(e.target.value)}
-                placeholder="e.g. Premium T-shirt"
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g., Premium T-shirt"
                 className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-[#1A4D8C] focus:border-[#1A4D8C] outline-none"
               />
             </div>
 
-            {/* Price + Stock row */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-[#334155] mb-1">
@@ -161,7 +175,7 @@ export default function EmployeeAddProductModal({
                   step="0.01"
                   min="0"
                   value={price}
-                  onChange={e => setPrice(e.target.value)}
+                  onChange={(e) => setPrice(e.target.value)}
                   placeholder="49.99"
                   className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-[#1A4D8C] focus:border-[#1A4D8C] outline-none"
                 />
@@ -176,14 +190,35 @@ export default function EmployeeAddProductModal({
                   step="1"
                   min="0"
                   value={stock}
-                  onChange={e => setStock(e.target.value)}
+                  onChange={(e) => setStock(e.target.value)}
                   placeholder="10"
                   className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-[#1A4D8C] focus:border-[#1A4D8C] outline-none"
                 />
               </div>
             </div>
 
-            {/* Description */}
+            <div>
+              <label className="block text-sm font-medium text-[#334155] mb-1">
+                Category
+              </label>
+              <div className="relative">
+                <Tags className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <select
+                  value={selectedCategoryId}
+                  onChange={(e) => setSelectedCategoryId(e.target.value)}
+                  className="pl-9 w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-[#1A4D8C] focus:border-[#1A4D8C] outline-none"
+                  disabled={loadingCategories}
+                >
+                  <option value="">Select a category</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-[#334155] mb-1">
                 Description
@@ -191,13 +226,12 @@ export default function EmployeeAddProductModal({
               <textarea
                 rows={2}
                 value={description}
-                onChange={e => setDescription(e.target.value)}
+                onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional product description…"
                 className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-[#1A4D8C] focus:border-[#1A4D8C] outline-none resize-none"
               />
             </div>
 
-            {/* Image upload */}
             <div>
               <label className="block text-sm font-medium text-[#334155] mb-1">
                 Product image
@@ -231,7 +265,6 @@ export default function EmployeeAddProductModal({
               <p className="text-xs text-gray-400 mt-1">JPG, PNG, GIF — max 5 MB</p>
             </div>
 
-            {/* Actions */}
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"

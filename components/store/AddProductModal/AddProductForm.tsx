@@ -1,18 +1,27 @@
 // components/store/Products/AddProductForm.tsx
 import { useState, useRef } from 'react';
-import { Upload, RefreshCw } from 'lucide-react';
+import { Upload, RefreshCw, ChevronDown } from 'lucide-react';
+
+interface Category {
+  id: number;
+  name: string;
+  description?: string;
+}
 
 interface AddProductFormProps {
-  initialData?: { id?: number; name: string; price: number; stock: number; image?: string | null };
+  initialData?: { id?: number; name: string; price: number; stock: number; image?: string | null; description?: string; category_id?: number };
+  categories: Category[];
   onSubmit: (formData: FormData) => Promise<void>;
   onCancel: () => void;
   submitting: boolean;
 }
 
-export default function AddProductForm({ initialData, onSubmit, onCancel, submitting }: AddProductFormProps) {
+export default function AddProductForm({ initialData, categories, onSubmit, onCancel, submitting }: AddProductFormProps) {
   const [name, setName] = useState(initialData?.name || '');
   const [price, setPrice] = useState(initialData?.price?.toString() || '');
   const [stock, setStock] = useState(initialData?.stock?.toString() || '');
+  const [description, setDescription] = useState(initialData?.description || '');
+  const [categoryId, setCategoryId] = useState(initialData?.category_id?.toString() || (categories.length > 0 ? categories[0].id.toString() : ''));
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(initialData?.image || null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -33,6 +42,8 @@ export default function AddProductForm({ initialData, onSubmit, onCancel, submit
     formData.append('name', name);
     formData.append('price', price);
     formData.append('stock', stock);
+    formData.append('description', description);
+    if (categoryId) formData.append('categoryId', categoryId);
     if (imageFile) formData.append('image', imageFile);
     await onSubmit(formData);
   };
@@ -46,6 +57,23 @@ export default function AddProductForm({ initialData, onSubmit, onCancel, submit
       <div className="form-row">
         <div className="form-group"><label>Prix (TND) *</label><input type="number" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required /></div>
         <div className="form-group"><label>Stock *</label><input type="number" step="1" value={stock} onChange={(e) => setStock(e.target.value)} required /></div>
+      </div>
+      <div className="form-group">
+        <label>Description</label>
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+      </div>
+      <div className="form-group">
+        <label>Catégorie *</label>
+        <div className="select-wrapper">
+          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={18} className="select-chevron" />
+        </div>
       </div>
       <div className="form-group">
         <label>Image</label>
