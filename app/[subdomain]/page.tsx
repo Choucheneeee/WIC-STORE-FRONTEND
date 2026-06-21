@@ -53,13 +53,20 @@ export default function StorefrontPage() {
         const res = await fetch(`/api/public/store/${subdomain}`);
         if (!res.ok) {
           const text = await res.text();
+          console.error('[Storefront] Response not ok, text:', text);
           throw new Error(`HTTP ${res.status}: ${text}`);
         }
         const result = await res.json();
-        console.log('[Storefront] API response:', result);
+        console.log('[Storefront] Full API response:', result);
+        console.log('[Storefront] result.success:', result.success);
+        console.log('[Storefront] result.data:', result.data);
+        if (result.data) {
+          console.log('[Storefront] result.data.theme:', result.data.theme);
+        }
         // The API returns { success: true, data: { ... } }
         if (result.success && result.data) {
           setStoreData(result.data);
+          console.log('[Storefront] Setting storeData:', result.data);
         } else {
           throw new Error(result.error || 'Store not found');
         }
@@ -73,23 +80,85 @@ export default function StorefrontPage() {
     fetchStore();
   }, [subdomain]);
 
+  // Separate effect to log when storeData is set
+  useEffect(() => {
+    if (storeData) {
+      console.log('[Storefront] storeData is now:', storeData);
+      console.log('[Storefront] storeData.theme:', storeData.theme);
+      if (storeData.theme) {
+        console.log('[Storefront] storeData.theme.json_config:', storeData.theme.json_config);
+        console.log('[Storefront] storeData.theme.data_config:', storeData.theme.data_config);
+        console.log('[Storefront] storeData.theme.color_config:', storeData.theme.color_config);
+      }
+    }
+  }, [storeData]);
+
   if (loading) {
     return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement du magasin…</div>;
   }
 
-  if (error || !storeData || !storeData.theme) {
-    return <div style={{ padding: '2rem', textAlign: 'center' }}>{error || 'Magasin introuvable ou inactif'}</div>;
+  if (error || !storeData) {
+    return <div style={{ padding: '2rem', textAlign: 'center' }}>{error || 'Magasin introuvable'}</div>;
+  }
+
+  if (!storeData.theme) {
+    return (
+      <div style={{ padding: '2rem', textAlign: 'center' }}>
+        <p>Ce magasin n'a pas de template actif.</p>
+        <p>Veuillez sélectionner un template dans le tableau de bord.</p>
+      </div>
+    );
   }
 
   const { theme, name } = storeData;
   const designSettings = theme.color_config?.designSettings || theme.color_config || DEFAULT_DESIGN;
-  const jsonConfig = theme.json_config || {};
-  const dataConfig = theme.data_config || {};
+  let jsonConfig = theme.json_config || {};
+  
+  // Si jsonConfig est une chaîne JSON (possible si mal stocké), parse-la !
+  if (typeof jsonConfig === 'string') {
+    try {
+      jsonConfig = JSON.parse(jsonConfig);
+    } catch (e) {
+      console.error('Erreur lors du parse de json_config:', e);
+      jsonConfig = {};
+    }
+  }
+  
+  let dataConfig = theme.data_config || {};
+  if (typeof dataConfig === 'string') {
+    try {
+      dataConfig = JSON.parse(dataConfig);
+    } catch (e) {
+      console.error('Erreur lors du parse de data_config:', e);
+      dataConfig = {};
+    }
+  }
+
+  console.log('[Storefront] jsonConfig:', jsonConfig);
+  console.log('[Storefront] dataConfig:', dataConfig);
 
   const processedConfig = replaceVariables(jsonConfig, dataConfig);
-  const homePage = processedConfig.pages?.home || processedConfig.pages?.[Object.keys(processedConfig.pages || {})[0]];
-  if (!homePage) {
-    return <div style={{ padding: '2rem', textAlign: 'center' }}>Page d'accueil non trouvée</div>;
+  console.log('[Storefront] processedConfig:', processedConfig);
+  
+  // Déterminer la home page
+  let homePage: any = null;
+  
+  if (processedConfig.pages) {
+    homePage = processedConfig.pages.home || processedConfig.pages[Object.keys(processedConfig.pages)[0]];
+  } else if (processedConfig.sections) {
+    // Fallback : si pas de pages, utiliser directement les sections à la racine
+    homePage = { sections: processedConfig.sections };
+  }
+
+  console.log('[Storefront] homePage:', homePage);
+  
+  if (!homePage || !homePage.sections) {
+    return (
+      <div style={{ padding: '2rem', textAlign: 'center' }}>
+        <h2>Aucune page à afficher</h2>
+        <p>Le template de ce magasin ne contient pas de contenu valide.</p>
+      </div>
+    );
   }
 
   const styles = jsonConfig.styles || [];

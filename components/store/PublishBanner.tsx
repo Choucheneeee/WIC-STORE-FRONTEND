@@ -2,9 +2,25 @@
 interface PublishBannerProps {
   isPublished: boolean;
   onTogglePublish: () => void;
+  subdomain: string | null;
 }
 
-export default function PublishBanner({ isPublished, onTogglePublish }: PublishBannerProps) {
+export default function PublishBanner({ isPublished, onTogglePublish, subdomain }: PublishBannerProps) {
+  const handleViewSite = () => {
+    if (!subdomain) return;
+    
+    const isDevelopment = process.env.NODE_ENV === 'development';
+    let url: string;
+    
+    if (isDevelopment) {
+      url = `http://${subdomain}.localhost:3000`;
+    } else {
+      url = `https://${subdomain}.wic-mobile.com`;
+    }
+    
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <div className={`pub-banner ${isPublished ? '' : 'offline'}`}>
       <div className="pub-text">
@@ -19,7 +35,11 @@ export default function PublishBanner({ isPublished, onTogglePublish }: PublishB
         <button className="btn btn-glass" onClick={onTogglePublish}>
           {isPublished ? 'Dépublier' : 'Publier'}
         </button>
-        <button className="btn btn-solid-white">Voir le site →</button>
+        {isPublished && subdomain && (
+          <button className="btn btn-solid-white" onClick={handleViewSite}>
+            Voir le site →
+          </button>
+        )}
       </div>
     </div>
   );

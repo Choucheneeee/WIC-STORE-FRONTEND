@@ -153,8 +153,8 @@ export default function SubdomainModal({ isOpen, onClose, storeId }: SubdomainMo
   if (!isOpen) return null;
 
   const previewUrl = value.trim()
-    ? `https://${value.trim()}.wicstore.com`
-    : 'https://votre-boutique.wicstore.com';
+    ? `https://${value.trim()}.wic-mobile.com`
+    : 'https://votre-boutique.wic-mobile.com';
 
   const canSave =
     value.trim().length >= 3 &&
@@ -193,12 +193,12 @@ export default function SubdomainModal({ isOpen, onClose, storeId }: SubdomainMo
                 <div className="sd-current">
                   <span className="sd-current-label">Sous-domaine actuel</span>
                   <a
-                    href={`https://${current}.wicstore.com`}
+                    href={`https://${current}.wic-mobile.com`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="sd-current-link"
                   >
-                    {current}.wicstore.com ↗
+                    {current}.wic-mobile.com ↗
                   </a>
                 </div>
               )}
@@ -219,7 +219,7 @@ export default function SubdomainModal({ isOpen, onClose, storeId }: SubdomainMo
                     spellCheck={false}
                     className="sd-input"
                   />
-                  <span className="sd-suffix">.wicstore.com</span>
+                  <span className="sd-suffix">.wic-mobile.com</span>
                   {checkState === 'checking' && <span className="sd-spinner-sm" />}
                   {checkState === 'available' && <span className="sd-check-icon">✓</span>}
                   {(checkState === 'taken' || checkState === 'invalid') && <span className="sd-x-icon">✗</span>}
@@ -243,7 +243,7 @@ export default function SubdomainModal({ isOpen, onClose, storeId }: SubdomainMo
                   <span className={`sd-preview-sub ${value.trim() ? '' : 'placeholder'}`}>
                     {value.trim() || 'votre-boutique'}
                   </span>
-                  <span className="sd-preview-domain">.wicstore.com</span>
+                  <span className="sd-preview-domain">.wic-mobile.com</span>
                 </div>
               </div>
 

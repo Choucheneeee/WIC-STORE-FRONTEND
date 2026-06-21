@@ -880,7 +880,7 @@ const handleApplyTemplate = async (templateId: string) => {
 
             }}
           />
-          <PublishBanner isPublished={isPublished} onTogglePublish={() => setIsPublished(p => !p)} />
+          <PublishBanner isPublished={isPublished} onTogglePublish={() => setIsPublished(p => !p)} subdomain={storeData?.subdomain || null} />
 </main>
 </div>
 

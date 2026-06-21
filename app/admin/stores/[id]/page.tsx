@@ -222,7 +222,7 @@ export default function AdminStoreDetailPage() {
 
                 {store.subdomain && (
                   <a
-                    href={`https://${store.subdomain}.wicstore.com`}
+                    href={`https://${store.subdomain}.wic-mobile.com`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-4 py-2 bg-[#EBF2FC] text-[#1A4D8C] rounded-lg text-sm font-semibold hover:bg-[#1A4D8C] hover:text-white transition"
@@ -279,8 +279,8 @@ export default function AdminStoreDetailPage() {
                 </InfoRow>
                 <InfoRow icon={<Globe className="h-4 w-4 text-[#1A4D8C]" />} label="Subdomain">
                   {store.subdomain ? (
-                    <a href={`https://${store.subdomain}.wicstore.com`} target="_blank" rel="noopener noreferrer" className="text-[#1A4D8C] hover:underline">
-                      {store.subdomain}.wicstore.com ↗
+                    <a href={`https://${store.subdomain}.wic-mobile.com`} target="_blank" rel="noopener noreferrer" className="text-[#1A4D8C] hover:underline">
+                      {store.subdomain}.wic-mobile.com ↗
                     </a>
                   ) : (
                     <span className="text-gray-400 italic">Not set</span>
