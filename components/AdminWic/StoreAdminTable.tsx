@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Mail, Trash2, Loader2, Eye } from "lucide-react";
+import { Eye, Loader2 } from "lucide-react";
 import AddAdminModal from "./AddAdminModal";
 
 // ─── Shape mirrors backend getAdmins response ─────────────────────────────────
@@ -21,7 +21,7 @@ interface AdminRow {
 function SkeletonRow() {
   return (
     <tr className="animate-pulse">
-      {[...Array(6)].map((_, i) => (
+      {[...Array(5)].map((_, i) => (
         <td key={i} className="px-5 py-3">
           <div className="h-3 bg-gray-200 rounded w-full" />
         </td>
@@ -153,12 +153,6 @@ export default function StoreAdminsTable() {
     );
   };
 
-  const deleteAdmin = (id: number) => {
-    if (confirm('Remove this store admin permanently?')) {
-      setAdmins((prev) => prev.filter((a) => a.id !== id));
-    }
-  };
-
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
       {/* Header */}
@@ -237,7 +231,7 @@ export default function StoreAdminsTable() {
                   )}
                 </td>
 
-                {/* ── Status toggle — stopPropagation so toggle doesn't trigger row nav ── */}
+                {/* ── Status toggle ── */}
                 <td className="px-5 py-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                   <AdminStatusToggle
                     userId={admin.id}
@@ -258,16 +252,6 @@ export default function StoreAdminsTable() {
                       title="View owner details"
                     >
                       <Eye className="h-4 w-4 text-[#1A4D8C]" />
-                    </button>
-                    <button className="p-1 rounded-md hover:bg-gray-100 transition" title="Send email">
-                      <Mail className="h-4 w-4 text-gray-500" />
-                    </button>
-                    <button
-                      onClick={() => deleteAdmin(admin.id)}
-                      className="p-1 rounded-md hover:bg-gray-100 transition"
-                      title="Delete"
-                    >
-                      <Trash2 className="h-4 w-4 text-[#FF6B6B]" />
                     </button>
                   </div>
                 </td>

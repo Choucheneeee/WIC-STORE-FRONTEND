@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Store, Eye, Edit, Trash2, Loader2 } from "lucide-react";
+import { Store, Eye, Loader2 } from "lucide-react";
 import CreateStoreModal from "./CreateStoreModal";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -148,12 +148,6 @@ export default function StoresTable() {
     );
   };
 
-  const handleDeleteStore = (id: number) => {
-    if (confirm("Delete this store permanently? This will also remove all associated products and admins.")) {
-      setStores((prev) => prev.filter((s) => s.id !== id));
-    }
-  };
-
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
       {/* Header */}
@@ -240,16 +234,6 @@ export default function StoresTable() {
                       title="View store details"
                     >
                       <Eye className="h-4 w-4 text-[#1A4D8C]" />
-                    </button>
-                    <button className="p-1 rounded-md hover:bg-gray-100" title="Edit">
-                      <Edit className="h-4 w-4 text-[#1A4D8C]" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteStore(store.id)}
-                      className="p-1 rounded-md hover:bg-gray-100"
-                      title="Delete"
-                    >
-                      <Trash2 className="h-4 w-4 text-[#FF6B6B]" />
                     </button>
                   </div>
                 </td>
